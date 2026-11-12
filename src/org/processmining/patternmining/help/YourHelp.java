@@ -1,4 +1,4 @@
-package org.processmining.newpackageivy.help;
+package org.processmining.patternmining.help;
 
 public class YourHelp {
 

@@ -1,7 +1,7 @@
-<project name="NewPackage.test" default="check">
+<project name="PatternMining.test" default="check">
 
 	<!-- retrieve basedir of this check script (DO NOT MODIFY) -->
-	<dirname property="test.basedir" file="${ant.file.NewPackage.test}" />
+	<dirname property="test.basedir" file="${ant.file.PatternMining.test}" />
 
 	<!-- location of plugin code, binaries, and test files (can be modified) -->
 	<property name="home" location=".." />
@@ -127,7 +127,7 @@
 
 	      <!-- JUnit: test cases to run -->
     	  <sysproperty key="test.testFileRoot" path="${dir.testfiles}"/>
-	      <test name="org.processmining.tests.newpackage.NewPackageTest" todir="${test.basedir}" />
+	      <test name="org.processmining.tests.patternmining.PatternMiningTest" todir="${test.basedir}" />
 	    </junit>
 		
 		<!-- Cobertura: generate HTML coverage report -->

@@ -1,10 +1,10 @@
-package org.processmining.newpackageivy.connections;
+package org.processmining.patternmining.connections;
 
 import org.processmining.framework.connections.impl.AbstractConnection;
-import org.processmining.newpackageivy.models.YourFirstInput;
-import org.processmining.newpackageivy.models.YourOutput;
-import org.processmining.newpackageivy.models.YourSecondInput;
-import org.processmining.newpackageivy.parameters.YourParameters;
+import org.processmining.patternmining.models.YourFirstInput;
+import org.processmining.patternmining.models.YourOutput;
+import org.processmining.patternmining.models.YourSecondInput;
+import org.processmining.patternmining.parameters.YourParameters;
 
 public class YourConnection extends AbstractConnection {
 

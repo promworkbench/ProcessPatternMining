@@ -1,10 +1,10 @@
-package org.processmining.newpackageivy.algorithms;
+package org.processmining.patternmining.algorithms;
 
 import org.processmining.framework.plugin.PluginContext;
-import org.processmining.newpackageivy.models.YourFirstInput;
-import org.processmining.newpackageivy.models.YourOutput;
-import org.processmining.newpackageivy.models.YourSecondInput;
-import org.processmining.newpackageivy.parameters.YourParameters;
+import org.processmining.patternmining.models.YourFirstInput;
+import org.processmining.patternmining.models.YourOutput;
+import org.processmining.patternmining.models.YourSecondInput;
+import org.processmining.patternmining.parameters.YourParameters;
 
 public class YourAlgorithm {
 
