@@ -1,0 +1,29 @@
+# Ant build output (see build.xml)
+/bindist/
+/dist/
+/doc/
+/ivypack.xml
+
+# Dependencies retrieved by Ivy
+/ivy/
+
+# Test build output and coverage reports (see tests/build.xml)
+/tests/bin-test/
+/tests/bin-test-instrument/
+/tests/cover-html/
+/tests/cover-xml/
+/tests/cobertura.ser
+/tests/TEST-*.xml
+
+# IDEs
+.idea/
+*.iml
+out/
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
