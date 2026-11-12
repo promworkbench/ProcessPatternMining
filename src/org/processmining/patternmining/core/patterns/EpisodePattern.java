@@ -1,4 +1,4 @@
-package org.processmining.patternmining.patterns;
+package org.processmining.patternmining.core.patterns;
 
 import java.util.ArrayList;
 import java.util.Collections;
