@@ -2,10 +2,9 @@ package org.processmining.patternmining.visualization.descriptors;
 
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.TreeMap;
 
+import org.processmining.patternmining.algorithms.description.descriptors.ActivityCountDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.AlphabetDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.AveragePatternSizeDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.PatternCountDescriptor;
@@ -18,64 +17,63 @@ import org.processmining.patternmining.core.descriptors.PatternSetDescription;
 import org.processmining.patternmining.core.descriptors.Scalar;
 
 /**
- * Picks the presenter for a descriptor result by its key. Results without a registered presenter are shown by their
- * shape: a {@link Scalar} as a tile, a {@link Distribution} as a chart, both titled with the key id.
+ * Presents descriptor results by their shape: a {@link Scalar} as a tile, a {@link Distribution} as a bar chart. Per
+ * key only a title and, for charts, a {@link ChartStyle} are configured; keys without them use the key id and the
+ * default style. A key that needs a custom view can {@link #register} its own presenter.
  */
 public final class DescriptorPresenters {
 
-	private static final Map<DescriptorKey<?>, DescriptorPresenter<?>> PRESENTERS = new HashMap<>();
+	private static final Map<DescriptorKey<?>, String> TITLES = new HashMap<>();
+	private static final Map<DescriptorKey<?>, ChartStyle<?>> CHART_STYLES = new HashMap<>();
+	private static final Map<DescriptorKey<?>, DescriptorPresenter<?>> CUSTOM = new HashMap<>();
 
 	static {
-		register(PatternCountDescriptor.KEY, (count, panel) -> panel.addTile("Patterns", count.getValue()));
-		register(AlphabetDescriptor.KEY, (perActivity, panel) -> {
-			panel.addTile("Activities", perActivity.getCounts().size());
-			panel.addChart("Patterns containing each activity", byCountDescending(perActivity.getCounts()));
-		});
-		register(AveragePatternSizeDescriptor.KEY,
-				(average, panel) -> panel.addTile("Average activities per pattern", average.getValue()));
-		register(PatternTypeDescriptor.KEY,
-				(perType, panel) -> panel.addChart("Patterns by type", new TreeMap<>(perType.getCounts())));
-		register(PatternSizeDescriptor.KEY, (perSize, panel) -> {
-			Map<String, Integer> bars = new LinkedHashMap<>();
-			for (Map.Entry<Integer, Integer> entry : new TreeMap<>(perSize.getCounts()).entrySet()) {
-				bars.put(entry.getKey() + (entry.getKey() == 1 ? " activity" : " activities"), entry.getValue());
-			}
-			panel.addChart("Patterns by number of activities", bars);
-		});
+		tile(PatternCountDescriptor.KEY, "Patterns");
+		tile(ActivityCountDescriptor.KEY, "Activities");
+		tile(AveragePatternSizeDescriptor.KEY, "Average activities per pattern");
+		chart(AlphabetDescriptor.KEY, "Patterns containing each activity");
+		chart(PatternTypeDescriptor.KEY, "Patterns by type").sortedBy(Comparator.naturalOrder());
+		chart(PatternSizeDescriptor.KEY, "Patterns by number of activities").sortedBy(Comparator.naturalOrder())
+				.format(n -> n + (n == 1 ? " activity" : " activities"));
 	}
 
 	private DescriptorPresenters() {
 	}
 
+	public static void tile(DescriptorKey<Scalar> key, String title) {
+		TITLES.put(key, title);
+	}
+
+	public static <K> ChartStyle<K> chart(DescriptorKey<Distribution<K>> key, String title) {
+		ChartStyle<K> style = new ChartStyle<>();
+		TITLES.put(key, title);
+		CHART_STYLES.put(key, style);
+		return style;
+	}
+
+	/** Replaces the shape-based view of this key with a custom one. */
 	public static <R extends DescriptorResult> void register(DescriptorKey<R> key, DescriptorPresenter<R> presenter) {
-		PRESENTERS.put(key, presenter);
+		CUSTOM.put(key, presenter);
 	}
 
 	@SuppressWarnings("unchecked") // safe by register
 	static <R extends DescriptorResult> void present(DescriptorKey<R> key, PatternSetDescription description,
 			DescriptionPanel panel) {
 		R result = description.get(key);
-		DescriptorPresenter<R> presenter = (DescriptorPresenter<R>) PRESENTERS.get(key);
-		if (presenter != null) {
-			presenter.present(result, panel);
+		DescriptorPresenter<R> custom = (DescriptorPresenter<R>) CUSTOM.get(key);
+		String title = TITLES.getOrDefault(key, key.getId());
+		if (custom != null) {
+			custom.present(result, panel);
 		} else if (result instanceof Scalar) {
-			panel.addTile(key.getId(), ((Scalar) result).getValue());
+			panel.addTile(title, ((Scalar) result).getValue());
 		} else if (result instanceof Distribution) {
-			Map<String, Integer> counts = new HashMap<>();
-			for (Map.Entry<?, Integer> entry : ((Distribution<?>) result).getCounts().entrySet()) {
-				counts.put(String.valueOf(entry.getKey()), entry.getValue());
-			}
-			panel.addChart(key.getId(), byCountDescending(counts));
+			panel.addChart(title, bars(key, (Distribution<?>) result));
 		}
 	}
 
-	/** Most frequent first, ties by name. */
-	private static Map<String, Integer> byCountDescending(Map<String, Integer> counts) {
-		Map<String, Integer> sorted = new LinkedHashMap<>();
-		counts.entrySet().stream()
-				.sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder())
-						.thenComparing(Map.Entry.comparingByKey()))
-				.forEachOrdered(entry -> sorted.put(entry.getKey(), entry.getValue()));
-		return sorted;
+	@SuppressWarnings("unchecked") // safe by chart: a style is stored only under a key of the same category type
+	private static <K> Map<String, Integer> bars(DescriptorKey<?> key, Distribution<K> distribution) {
+		ChartStyle<K> style = (ChartStyle<K>) CHART_STYLES.get(key);
+		return (style == null ? new ChartStyle<K>() : style).bars(distribution);
 	}
 }

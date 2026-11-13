@@ -16,7 +16,8 @@ public final class PatternSetDescriber {
 
 	/** The descriptors that need only the set itself. */
 	public static List<SetDescriptor<?>> defaultDescriptors() {
-		return Arrays.<SetDescriptor<?>>asList(new PatternCountDescriptor(), new AlphabetDescriptor(),
+		return Arrays.<SetDescriptor<?>>asList(new PatternCountDescriptor(), new ActivityCountDescriptor(),
+				new AlphabetDescriptor(),
 				new AveragePatternSizeDescriptor(), new PatternTypeDescriptor(), new PatternSizeDescriptor());
 	}
 
