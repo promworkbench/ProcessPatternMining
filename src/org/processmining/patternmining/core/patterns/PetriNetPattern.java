@@ -1,9 +1,11 @@
 package org.processmining.patternmining.core.patterns;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 import org.processmining.acceptingpetrinet.models.AcceptingPetriNet;
+import org.processmining.models.graphbased.directed.petrinet.elements.Transition;
 
 /**
  * A pattern given as an accepting Petri net (a net with an initial and final markings).
@@ -21,6 +23,23 @@ public class PetriNetPattern implements Pattern {
 	@Override
 	public String getName() {
 		return name;
+	}
+
+	@Override
+	public String getType() {
+		return "Petri net";
+	}
+
+	/** The labels of the visible transitions. */
+	@Override
+	public Set<String> getAlphabet() {
+		Set<String> alphabet = new LinkedHashSet<>();
+		for (Transition transition : net.getNet().getTransitions()) {
+			if (!transition.isInvisible()) {
+				alphabet.add(transition.getLabel());
+			}
+		}
+		return alphabet;
 	}
 
 	public AcceptingPetriNet getNet() {

@@ -1,0 +1,140 @@
+package org.processmining.patternmining.visualization;
+
+import java.awt.BorderLayout;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
+import javax.swing.table.AbstractTableModel;
+import javax.swing.table.TableModel;
+import javax.swing.table.TableRowSorter;
+
+import org.processmining.patternmining.core.patterns.PatternSet;
+import org.processmining.patternmining.visualization.renderers.PatternRenderers;
+import org.processmining.plugins.graphviz.dot.Dot;
+import org.processmining.plugins.graphviz.visualisation.DotPanel;
+
+/**
+ * A sortable, filterable table of the patterns of a set, next to a drawing of the selected pattern.
+ */
+public class PatternBrowserPanel extends JPanel {
+
+	private static final long serialVersionUID = 1L;
+
+	public PatternBrowserPanel(final PatternSet set) {
+		super(new BorderLayout());
+		final PatternTableModel model = new PatternTableModel(set);
+		final JTable table = new JTable(model);
+		final TableRowSorter<TableModel> sorter = new TableRowSorter<TableModel>(model);
+		table.setRowSorter(sorter);
+		table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+		final JTextField filter = new JTextField();
+		filter.setToolTipText("Show only patterns whose name, type or activities contain this text");
+		filter.getDocument().addDocumentListener(new DocumentListener() {
+			public void insertUpdate(DocumentEvent e) {
+				update();
+			}
+
+			public void removeUpdate(DocumentEvent e) {
+				update();
+			}
+
+			public void changedUpdate(DocumentEvent e) {
+				update();
+			}
+
+			private void update() {
+				String text = filter.getText().trim();
+				sorter.setRowFilter(text.isEmpty() ? null
+						: RowFilter.<TableModel, Integer>regexFilter("(?i)" + Pattern.quote(text)));
+			}
+		});
+
+		final DotPanel drawing = new DotPanel(set.size() == 0 ? new Dot() : PatternRenderers.render(set.getPatterns().get(0)));
+		table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+			public void valueChanged(ListSelectionEvent event) {
+				int row = table.getSelectedRow();
+				if (!event.getValueIsAdjusting() && row >= 0) {
+					drawing.changeDot(PatternRenderers.render(set.getPatterns().get(table.convertRowIndexToModel(row))),
+							true);
+				}
+			}
+		});
+
+		JPanel filterBar = new JPanel(new BorderLayout(6, 0));
+		filterBar.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+		filterBar.add(new JLabel("Filter:"), BorderLayout.WEST);
+		filterBar.add(filter, BorderLayout.CENTER);
+		JPanel list = new JPanel(new BorderLayout());
+		list.add(filterBar, BorderLayout.NORTH);
+		list.add(new JScrollPane(table), BorderLayout.CENTER);
+
+		JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, list, drawing);
+		split.setResizeWeight(0.35);
+		add(split, BorderLayout.CENTER);
+		if (set.size() > 0) {
+			table.setRowSelectionInterval(0, 0);
+		}
+	}
+
+	private static class PatternTableModel extends AbstractTableModel {
+
+		private static final long serialVersionUID = 1L;
+		private static final String[] COLUMNS = { "Name", "Type", "#Activities", "Activities" };
+
+		private final PatternSet set;
+		private final List<List<String>> alphabets = new ArrayList<>();
+
+		PatternTableModel(PatternSet set) {
+			this.set = set;
+			for (org.processmining.patternmining.core.patterns.Pattern pattern : set.getPatterns()) {
+				alphabets.add(new ArrayList<String>(pattern.getAlphabet()));
+			}
+		}
+
+		public int getRowCount() {
+			return set.size();
+		}
+
+		public int getColumnCount() {
+			return COLUMNS.length;
+		}
+
+		@Override
+		public String getColumnName(int column) {
+			return COLUMNS[column];
+		}
+
+		@Override
+		public Class<?> getColumnClass(int column) {
+			return column == 2 ? Integer.class : String.class;
+		}
+
+		public Object getValueAt(int row, int column) {
+			switch (column) {
+				case 0 :
+					return set.getPatterns().get(row).getName();
+				case 1 :
+					return set.getPatterns().get(row).getType();
+				case 2 :
+					return alphabets.get(row).size();
+				default :
+					return String.join(", ", alphabets.get(row));
+			}
+		}
+	}
+}

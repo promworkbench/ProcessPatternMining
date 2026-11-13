@@ -11,6 +11,12 @@ public interface Pattern {
 
 	String getName();
 
+	/** The formalism, for display, such as "Sequence" or "Petri net". */
+	String getType();
+
+	/** The distinct activities this pattern refers to. */
+	Set<String> getAlphabet();
+
 	/**
 	 * @param maxLength
 	 *            sequences longer than this are left out, which keeps the language finite for patterns with loops

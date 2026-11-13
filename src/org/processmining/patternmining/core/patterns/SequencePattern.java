@@ -2,6 +2,7 @@ package org.processmining.patternmining.core.patterns;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -21,6 +22,16 @@ public class SequencePattern implements Pattern {
 	@Override
 	public String getName() {
 		return name;
+	}
+
+	@Override
+	public String getType() {
+		return "Sequence";
+	}
+
+	@Override
+	public Set<String> getAlphabet() {
+		return new LinkedHashSet<String>(activities);
 	}
 
 	public List<String> getActivities() {
