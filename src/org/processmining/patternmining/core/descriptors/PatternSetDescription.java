@@ -3,16 +3,17 @@ package org.processmining.patternmining.core.descriptors;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * The results of the descriptors computed for one pattern set, keyed by descriptor class. Results keep the order in
- * which the descriptors ran.
+ * The descriptor results computed for one pattern set, stored by {@link DescriptorKey}. Results keep the order in
+ * which they were added.
  */
 public class PatternSetDescription {
 
 	private final String setName;
-	private final Map<Class<?>, Object> results = new LinkedHashMap<>();
+	private final Map<DescriptorKey<?>, DescriptorResult> results = new LinkedHashMap<>();
 
 	public PatternSetDescription(String setName) {
 		this.setName = setName;
@@ -22,17 +23,22 @@ public class PatternSetDescription {
 		return setName;
 	}
 
-	public void put(Class<?> descriptor, Object result) {
-		results.put(descriptor, result);
+	public <R extends DescriptorResult> void put(DescriptorKey<R> key, R result) {
+		results.put(key, Objects.requireNonNull(result, "result of " + key));
 	}
 
-	/** The result of the given descriptor class, or null if it was not computed. */
-	public Object get(Class<?> descriptor) {
-		return results.get(descriptor);
+	/** The result stored under the key, or null if it was not computed. */
+	@SuppressWarnings("unchecked") // put only accepts an R for a DescriptorKey<R>
+	public <R extends DescriptorResult> R get(DescriptorKey<R> key) {
+		return (R) results.get(key);
 	}
 
-	/** The descriptor classes that have a result, in the order they ran. */
-	public Set<Class<?>> getDescriptors() {
+	public boolean contains(DescriptorKey<?> key) {
+		return results.containsKey(key);
+	}
+
+	/** The keys that have a result, in the order they were added. */
+	public Set<DescriptorKey<?>> getKeys() {
 		return Collections.unmodifiableSet(results.keySet());
 	}
 }

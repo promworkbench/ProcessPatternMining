@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.processmining.patternmining.algorithms.description.descriptors.*;
+import org.processmining.patternmining.core.descriptors.DescriptorResult;
 import org.processmining.patternmining.core.descriptors.PatternSetDescription;
 import org.processmining.patternmining.core.patterns.PatternSet;
 
@@ -26,8 +27,13 @@ public final class PatternSetDescriber {
 	public static PatternSetDescription describe(PatternSet set, List<SetDescriptor<?>> descriptors) {
 		PatternSetDescription description = new PatternSetDescription(set.getName());
 		for (SetDescriptor<?> descriptor : descriptors) {
-			description.put(descriptor.getClass(), descriptor.describe(set));
+			run(descriptor, set, description);
 		}
 		return description;
+	}
+
+	private static <R extends DescriptorResult> void run(SetDescriptor<R> descriptor, PatternSet set,
+			PatternSetDescription description) {
+		description.put(descriptor.getKey(), descriptor.describe(set));
 	}
 }

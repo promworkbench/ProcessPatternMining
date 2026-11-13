@@ -1,4 +1,5 @@
 # Ant build output (see build.xml)
+/bin/
 /bindist/
 /dist/
 /doc/

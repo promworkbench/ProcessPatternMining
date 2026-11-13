@@ -13,6 +13,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 
+import org.processmining.patternmining.core.descriptors.DescriptorKey;
 import org.processmining.patternmining.core.descriptors.PatternSetDescription;
 import org.processmining.patternmining.visualization.BarChart;
 
@@ -30,8 +31,8 @@ public class DescriptionPanel extends JPanel {
 	public DescriptionPanel(PatternSetDescription description) {
 		super(new BorderLayout());
 		charts.setLayout(new BoxLayout(charts, BoxLayout.Y_AXIS));
-		for (Class<?> descriptor : description.getDescriptors()) {
-			DescriptorPresenters.present(descriptor, description.get(descriptor), this);
+		for (DescriptorKey<?> key : description.getKeys()) {
+			DescriptorPresenters.present(key, description, this);
 		}
 
 		JPanel content = new JPanel();
