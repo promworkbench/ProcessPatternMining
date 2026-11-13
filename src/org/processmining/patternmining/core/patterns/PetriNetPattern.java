@@ -6,23 +6,23 @@ import java.util.Set;
 
 import org.processmining.acceptingpetrinet.models.AcceptingPetriNet;
 import org.processmining.models.graphbased.directed.petrinet.elements.Transition;
+import org.processmining.patternmining.core.language.PetriNetLanguage;
 
 /**
  * A pattern given as an accepting Petri net (a net with an initial and final markings).
  */
-public class PetriNetPattern implements Pattern {
+public class PetriNetPattern extends AbstractPattern {
 
-	private final String name;
 	private final AcceptingPetriNet net;
 
 	public PetriNetPattern(String name, AcceptingPetriNet net) {
-		this.name = name;
+		super(name);
 		this.net = net;
 	}
 
 	@Override
-	public String getName() {
-		return name;
+	protected Set<List<String>> computeLanguage() {
+		return new PetriNetLanguage().compute(this);
 	}
 
 	@Override
@@ -44,14 +44,5 @@ public class PetriNetPattern implements Pattern {
 
 	public AcceptingPetriNet getNet() {
 		return net;
-	}
-
-	/**
-	 * The language is the set of visible-label sequences of runs from the initial marking to a final marking.
-	 */
-	@Override
-	public Set<List<String>> getLanguage(int maxLength) {
-		// TODO: bounded breadth-first playout from the initial marking to a final marking
-		throw new UnsupportedOperationException("Not implemented yet");
 	}
 }

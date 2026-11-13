@@ -6,22 +6,23 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.processmining.patternmining.core.language.SequenceLanguage;
+
 /**
  * A totally ordered sequence of activities.
  */
-public class SequencePattern implements Pattern {
+public class SequencePattern extends AbstractPattern {
 
-	private final String name;
 	private final List<String> activities;
 
 	public SequencePattern(String name, List<String> activities) {
-		this.name = name;
+		super(name);
 		this.activities = Collections.unmodifiableList(new ArrayList<String>(activities));
 	}
 
 	@Override
-	public String getName() {
-		return name;
+	protected Set<List<String>> computeLanguage() {
+		return new SequenceLanguage().compute(this);
 	}
 
 	@Override
@@ -36,13 +37,5 @@ public class SequencePattern implements Pattern {
 
 	public List<String> getActivities() {
 		return activities;
-	}
-
-	@Override
-	public Set<List<String>> getLanguage(int maxLength) {
-		if (activities.size() > maxLength) {
-			return Collections.emptySet();
-		}
-		return Collections.singleton(activities);
 	}
 }
