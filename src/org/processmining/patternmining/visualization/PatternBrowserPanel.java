@@ -32,8 +32,8 @@ import org.processmining.plugins.graphviz.visualisation.DotPanel;
 
 /**
  * A sortable, filterable table of the patterns of a set, next to a drawing and the language of the selected pattern.
- * If the occurrences of the patterns in a log are known, the table also shows the support and coverage of each
- * pattern, and the language the support of each word.
+ * If the occurrences of the patterns in a log are known, the table also shows the support, the coverage, the
+ * duplicate coverage and the share of the language seen in the log of each pattern, and the language the support of each word.
  */
 public class PatternBrowserPanel extends JPanel {
 
@@ -44,16 +44,17 @@ public class PatternBrowserPanel extends JPanel {
 	}
 
 	public PatternBrowserPanel(PatternSetOccurrenceSummary occurrences) {
-		this(occurrences.getPatternSet(), occurrences.getPatterns());
+		this(occurrences.getPatternSet(), occurrences);
 	}
 
 	/**
-	 * @param occurrences
-	 *            the occurrences of each pattern, in the order of the set, or {@code null} if they are not known
+	 * @param setOccurrences
+	 *            the occurrences of the patterns, or {@code null} if they are not known
 	 */
-	private PatternBrowserPanel(final PatternSet set, final List<PatternOccurrenceSummary> occurrences) {
+	private PatternBrowserPanel(final PatternSet set, PatternSetOccurrenceSummary setOccurrences) {
 		super(new BorderLayout());
-		final PatternTableModel model = new PatternTableModel(set, occurrences);
+		final List<PatternOccurrenceSummary> occurrences = setOccurrences == null ? null : setOccurrences.getPatterns();
+		final PatternTableModel model = new PatternTableModel(set, setOccurrences);
 		final JTable table = new JTable(model);
 		final TableRowSorter<TableModel> sorter = new TableRowSorter<TableModel>(model);
 		table.setRowSorter(sorter);
@@ -121,19 +122,23 @@ public class PatternBrowserPanel extends JPanel {
 	private static class PatternTableModel extends AbstractTableModel {
 
 		private static final long serialVersionUID = 1L;
-		private static final String[] COLUMNS = { "Name", "Type", "#Activities", "Activities", "Support", "Coverage" };
+		private static final String[] COLUMNS = { "Name", "Type", "#Activities", "Activities", "Support", "Coverage",
+				"Duplicate coverage", "Language seen in the log" };
 
 		private final PatternSet set;
 		private final List<List<String>> alphabets = new ArrayList<>();
 		private final List<PatternOccurrenceSummary> occurrences;
 		private final double[] coverage;
+		private final double[] duplicateCoverage;
 
-		PatternTableModel(PatternSet set, List<PatternOccurrenceSummary> occurrences) {
+		PatternTableModel(PatternSet set, PatternSetOccurrenceSummary setOccurrences) {
 			this.set = set;
-			this.occurrences = occurrences;
+			occurrences = setOccurrences == null ? null : setOccurrences.getPatterns();
 			coverage = new double[occurrences == null ? 0 : occurrences.size()];
+			duplicateCoverage = new double[coverage.length];
 			for (int i = 0; i < coverage.length; i++) {
 				coverage[i] = occurrences.get(i).getCoverage();
+				duplicateCoverage[i] = setOccurrences.getDuplicateCoverage(i);
 			}
 			for (Pattern pattern : set.getPatterns()) {
 				alphabets.add(new ArrayList<String>(pattern.getAlphabet()));
@@ -155,7 +160,7 @@ public class PatternBrowserPanel extends JPanel {
 
 		@Override
 		public Class<?> getColumnClass(int column) {
-			return column == 5 ? Double.class : column == 2 || column == 4 ? Integer.class : String.class;
+			return column >= 5 ? Double.class : column == 2 || column == 4 ? Integer.class : String.class;
 		}
 
 		public Object getValueAt(int row, int column) {
@@ -170,6 +175,10 @@ public class PatternBrowserPanel extends JPanel {
 					return occurrences.get(row).getSupport();
 				case 5 :
 					return coverage[row];
+				case 6 :
+					return duplicateCoverage[row];
+				case 7 :
+					return occurrences.get(row).getPrecision();
 				default :
 					return String.join(", ", alphabets.get(row));
 			}

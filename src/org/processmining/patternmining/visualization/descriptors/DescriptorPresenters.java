@@ -10,6 +10,8 @@ import org.processmining.patternmining.algorithms.description.descriptors.set.Ac
 import org.processmining.patternmining.algorithms.description.descriptors.set.AlphabetDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.AveragePatternSizeDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.DuplicateCoverageDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.PrecisionDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.LanguageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.PatternCountDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.PatternSizeDescriptor;
@@ -43,6 +45,10 @@ public final class DescriptorPresenters {
 				"The number of different activities of a pattern, averaged over all patterns.");
 		tile(CoverageDescriptor.KEY, "Log coverage",
 				"The fraction of the events of the log that are part of an occurrence of at least one pattern.");
+		tile(DuplicateCoverageDescriptor.KEY, "Duplicate coverage",
+				"The fraction of the events of the log that are part of occurrences of at least two different patterns.");
+		tile(PrecisionDescriptor.KEY, "Language seen in the log",
+				"The fraction of the words of the collective language that occur in at least one trace of the log.");
 		tile(SupportDescriptor.KEY, "Share of traces with a pattern",
 				"The fraction of the traces of the log in which at least one pattern occurs.");
 		chart(AlphabetDescriptor.KEY, "Patterns containing each activity",

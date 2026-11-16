@@ -6,6 +6,8 @@ import java.util.List;
 import org.processmining.patternmining.algorithms.description.descriptors.*;
 import org.processmining.patternmining.algorithms.description.descriptors.set.*;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.DuplicateCoverageDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.PrecisionDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.OccurrenceDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.SupportDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.WordSupportDescriptor;
@@ -30,7 +32,8 @@ public final class PatternSetDescriber {
 
 	/** The descriptors that need the occurrences of the set in a log. */
 	public static List<OccurrenceDescriptor<?>> defaultOccurrenceDescriptors() {
-		return Arrays.<OccurrenceDescriptor<?>>asList(new CoverageDescriptor(), new SupportDescriptor(),
+		return Arrays.<OccurrenceDescriptor<?>>asList(new CoverageDescriptor(), new DuplicateCoverageDescriptor(),
+				new PrecisionDescriptor(), new SupportDescriptor(),
 				new WordSupportDescriptor());
 	}
 
