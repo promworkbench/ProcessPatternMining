@@ -1,31 +1,21 @@
 package org.processmining.patternmining.algorithms.description;
 
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.processmining.patternmining.algorithms.description.descriptors.*;
-import org.processmining.patternmining.core.descriptors.DescriptorKey;
+import org.processmining.patternmining.algorithms.description.descriptors.set.*;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.OccurrenceDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.SupportDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.WordSupportDescriptor;
 import org.processmining.patternmining.core.descriptors.DescriptorResult;
-import org.processmining.patternmining.core.descriptors.Distribution;
 import org.processmining.patternmining.core.descriptors.PatternSetDescription;
-import org.processmining.patternmining.core.descriptors.Scalar;
-import org.processmining.patternmining.core.occurrences.PatternOccurrenceSummary;
 import org.processmining.patternmining.core.occurrences.PatternSetOccurrenceSummary;
 import org.processmining.patternmining.core.patterns.PatternSet;
 
 /** Runs a list of descriptors on a pattern set and stores their results. */
 public final class PatternSetDescriber {
-
-	/** The fraction of the events of a log that are part of an occurrence of at least one pattern of the set. */
-	public static final DescriptorKey<Scalar> COVERAGE = new DescriptorKey<>("coverage");
-
-	/** The fraction of the traces of a log in which at least one pattern of the set occurs. */
-	public static final DescriptorKey<Scalar> SUPPORT = new DescriptorKey<>("support");
-
-	/** For each word of the collective language of the set, the number of traces of a log in which it occurs. */
-	public static final DescriptorKey<Distribution<List<String>>> WORD_SUPPORT = new DescriptorKey<>("traces-per-word");
 
 	private PatternSetDescriber() {
 	}
@@ -38,22 +28,19 @@ public final class PatternSetDescriber {
 				new LanguageDescriptor());
 	}
 
+	/** The descriptors that need the occurrences of the set in a log. */
+	public static List<OccurrenceDescriptor<?>> defaultOccurrenceDescriptors() {
+		return Arrays.<OccurrenceDescriptor<?>>asList(new CoverageDescriptor(), new SupportDescriptor(),
+				new WordSupportDescriptor());
+	}
+
 	public static PatternSetDescription describe(PatternSet set) {
 		return describe(set, defaultDescriptors());
 	}
 
 	/** The description of the set, with what is known from its occurrences in a log. */
 	public static PatternSetDescription describe(PatternSetOccurrenceSummary occurrences) {
-		PatternSetDescription description = describe(occurrences.getPatternSet());
-		description.put(COVERAGE, new Scalar(occurrences.getCoverage()));
-		int traces = occurrences.getLog().getTraceCount();
-		description.put(SUPPORT, new Scalar(traces == 0 ? 0 : (double) occurrences.getSupport() / traces));
-		Map<List<String>, Integer> wordSupport = new LinkedHashMap<>();
-		for (PatternOccurrenceSummary pattern : occurrences.getPatterns()) {
-			wordSupport.putAll(pattern.getWordSupport());
-		}
-		description.put(WORD_SUPPORT, new Distribution<>(wordSupport));
-		return description;
+		return describe(occurrences, defaultDescriptors(), defaultOccurrenceDescriptors());
 	}
 
 	public static PatternSetDescription describe(PatternSet set, List<SetDescriptor<?>> descriptors) {
@@ -64,8 +51,22 @@ public final class PatternSetDescriber {
 		return description;
 	}
 
+	public static PatternSetDescription describe(PatternSetOccurrenceSummary occurrences,
+			List<SetDescriptor<?>> setDescriptors, List<OccurrenceDescriptor<?>> occurrenceDescriptors) {
+		PatternSetDescription description = describe(occurrences.getPatternSet(), setDescriptors);
+		for (OccurrenceDescriptor<?> descriptor : occurrenceDescriptors) {
+			run(descriptor, occurrences, description);
+		}
+		return description;
+	}
+
 	private static <R extends DescriptorResult> void run(SetDescriptor<R> descriptor, PatternSet set,
 			PatternSetDescription description) {
 		description.put(descriptor.getKey(), descriptor.describe(set));
+	}
+
+	private static <R extends DescriptorResult> void run(OccurrenceDescriptor<R> descriptor,
+			PatternSetOccurrenceSummary occurrences, PatternSetDescription description) {
+		description.put(descriptor.getKey(), descriptor.describe(occurrences));
 	}
 }

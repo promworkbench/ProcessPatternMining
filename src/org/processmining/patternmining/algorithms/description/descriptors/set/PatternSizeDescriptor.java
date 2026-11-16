@@ -1,8 +1,9 @@
-package org.processmining.patternmining.algorithms.description.descriptors;
+package org.processmining.patternmining.algorithms.description.descriptors.set;
 
 import java.util.HashMap;
 import java.util.Map;
 
+import org.processmining.patternmining.algorithms.description.descriptors.SetDescriptor;
 import org.processmining.patternmining.core.descriptors.DescriptorKey;
 import org.processmining.patternmining.core.descriptors.Distribution;
 import org.processmining.patternmining.core.patterns.Pattern;

@@ -6,14 +6,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.processmining.patternmining.algorithms.description.PatternSetDescriber;
-import org.processmining.patternmining.algorithms.description.descriptors.ActivityCountDescriptor;
-import org.processmining.patternmining.algorithms.description.descriptors.AlphabetDescriptor;
-import org.processmining.patternmining.algorithms.description.descriptors.AveragePatternSizeDescriptor;
-import org.processmining.patternmining.algorithms.description.descriptors.LanguageDescriptor;
-import org.processmining.patternmining.algorithms.description.descriptors.PatternCountDescriptor;
-import org.processmining.patternmining.algorithms.description.descriptors.PatternSizeDescriptor;
-import org.processmining.patternmining.algorithms.description.descriptors.PatternTypeDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.set.ActivityCountDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.set.AlphabetDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.set.AveragePatternSizeDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.set.LanguageDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.set.PatternCountDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.set.PatternSizeDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.set.PatternTypeDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.SupportDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.WordSupportDescriptor;
 import org.processmining.patternmining.core.descriptors.DescriptorKey;
 import org.processmining.patternmining.core.descriptors.DescriptorResult;
 import org.processmining.patternmining.core.descriptors.Distribution;
@@ -36,16 +38,16 @@ public final class DescriptorPresenters {
 		tile(PatternCountDescriptor.KEY, "Patterns");
 		tile(ActivityCountDescriptor.KEY, "Activities");
 		tile(AveragePatternSizeDescriptor.KEY, "Average activities per pattern");
-		tile(PatternSetDescriber.COVERAGE, "Log coverage");
+		tile(CoverageDescriptor.KEY, "Log coverage");
 		chart(AlphabetDescriptor.KEY, "Patterns containing each activity");
 		chart(PatternTypeDescriptor.KEY, "Patterns by type").sortedBy(Comparator.naturalOrder());
 		chart(PatternSizeDescriptor.KEY, "Patterns by number of activities").sortedBy(Comparator.naturalOrder())
 				.format(n -> n + (n == 1 ? " activity" : " activities"));
 		register(LanguageDescriptor.KEY, DescriptorPresenters::presentLanguage);
 		// shown as a column of the collective language
-		register(PatternSetDescriber.WORD_SUPPORT, (result, description, panel) -> {
+		register(WordSupportDescriptor.KEY, (result, description, panel) -> {
 		});
-		tile(PatternSetDescriber.SUPPORT, "Share of traces with a pattern");
+		tile(SupportDescriptor.KEY, "Share of traces with a pattern");
 	}
 
 	private DescriptorPresenters() {
@@ -88,7 +90,7 @@ public final class DescriptorPresenters {
 	 */
 	private static void presentLanguage(Distribution<List<String>> result, PatternSetDescription description,
 			DescriptionPanel panel) {
-		Distribution<List<String>> wordSupport = description.get(PatternSetDescriber.WORD_SUPPORT);
+		Distribution<List<String>> wordSupport = description.get(WordSupportDescriptor.KEY);
 		List<Map.Entry<List<String>, Integer>> entries = new ArrayList<>(result.getCounts().entrySet());
 		entries.sort(Comparator.<Map.Entry<List<String>, Integer>>comparingInt(e -> -e.getValue())
 				.thenComparingInt(e -> e.getKey().size()).thenComparing(e -> e.getKey().toString()));
