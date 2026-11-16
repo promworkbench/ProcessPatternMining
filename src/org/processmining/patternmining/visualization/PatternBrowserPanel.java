@@ -3,7 +3,6 @@ package org.processmining.patternmining.visualization;
 import java.awt.BorderLayout;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -22,6 +21,7 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
+import org.processmining.patternmining.core.patterns.Pattern;
 import org.processmining.patternmining.core.patterns.PatternSet;
 import org.processmining.patternmining.visualization.renderers.PatternRenderers;
 import org.processmining.plugins.graphviz.dot.Dot;
@@ -60,17 +60,19 @@ public class PatternBrowserPanel extends JPanel {
 			private void update() {
 				String text = filter.getText().trim();
 				sorter.setRowFilter(text.isEmpty() ? null
-						: RowFilter.<TableModel, Integer>regexFilter("(?i)" + Pattern.quote(text)));
+						: RowFilter.<TableModel, Integer>regexFilter("(?i)" + java.util.regex.Pattern.quote(text)));
 			}
 		});
 
 		final DotPanel drawing = new DotPanel(set.size() == 0 ? new Dot() : PatternRenderers.render(set.getPatterns().get(0)));
+		final LanguageView language = new LanguageView(null);
 		table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
 			public void valueChanged(ListSelectionEvent event) {
 				int row = table.getSelectedRow();
 				if (!event.getValueIsAdjusting() && row >= 0) {
-					drawing.changeDot(PatternRenderers.render(set.getPatterns().get(table.convertRowIndexToModel(row))),
-							true);
+					Pattern pattern = set.getPatterns().get(table.convertRowIndexToModel(row));
+					drawing.changeDot(PatternRenderers.render(pattern), true);
+					language.setWords(new ArrayList<>(pattern.getLanguage()), null);
 				}
 			}
 		});
@@ -83,7 +85,9 @@ public class PatternBrowserPanel extends JPanel {
 		list.add(filterBar, BorderLayout.NORTH);
 		list.add(new JScrollPane(table), BorderLayout.CENTER);
 
-		JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, list, drawing);
+		JSplitPane details = new JSplitPane(JSplitPane.VERTICAL_SPLIT, drawing, new JScrollPane(language));
+		details.setResizeWeight(0.7);
+		JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, list, details);
 		split.setResizeWeight(0.35);
 		add(split, BorderLayout.CENTER);
 		if (set.size() > 0) {
@@ -101,7 +105,7 @@ public class PatternBrowserPanel extends JPanel {
 
 		PatternTableModel(PatternSet set) {
 			this.set = set;
-			for (org.processmining.patternmining.core.patterns.Pattern pattern : set.getPatterns()) {
+			for (Pattern pattern : set.getPatterns()) {
 				alphabets.add(new ArrayList<String>(pattern.getAlphabet()));
 			}
 		}

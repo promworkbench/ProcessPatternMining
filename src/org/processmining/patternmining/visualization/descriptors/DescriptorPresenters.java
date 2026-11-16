@@ -1,12 +1,15 @@
 package org.processmining.patternmining.visualization.descriptors;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.processmining.patternmining.algorithms.description.descriptors.ActivityCountDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.AlphabetDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.AveragePatternSizeDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.LanguageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.PatternCountDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.PatternSizeDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.PatternTypeDescriptor;
@@ -15,6 +18,7 @@ import org.processmining.patternmining.core.descriptors.DescriptorResult;
 import org.processmining.patternmining.core.descriptors.Distribution;
 import org.processmining.patternmining.core.descriptors.PatternSetDescription;
 import org.processmining.patternmining.core.descriptors.Scalar;
+import org.processmining.patternmining.visualization.LanguageView;
 
 /**
  * Presents descriptor results by their shape: a {@link Scalar} as a tile, a {@link Distribution} as a bar chart. Per
@@ -35,6 +39,7 @@ public final class DescriptorPresenters {
 		chart(PatternTypeDescriptor.KEY, "Patterns by type").sortedBy(Comparator.naturalOrder());
 		chart(PatternSizeDescriptor.KEY, "Patterns by number of activities").sortedBy(Comparator.naturalOrder())
 				.format(n -> n + (n == 1 ? " activity" : " activities"));
+		register(LanguageDescriptor.KEY, DescriptorPresenters::presentLanguage);
 	}
 
 	private DescriptorPresenters() {
@@ -69,6 +74,22 @@ public final class DescriptorPresenters {
 		} else if (result instanceof Distribution) {
 			panel.addChart(title, bars(key, (Distribution<?>) result));
 		}
+	}
+
+	/** The collective language: words shared by most patterns first, then shorter words first. */
+	private static void presentLanguage(Distribution<List<String>> result, DescriptionPanel panel) {
+		List<Map.Entry<List<String>, Integer>> entries = new ArrayList<>(result.getCounts().entrySet());
+		entries.sort(Comparator.<Map.Entry<List<String>, Integer>>comparingInt(e -> -e.getValue())
+				.thenComparingInt(e -> e.getKey().size()).thenComparing(e -> e.getKey().toString()));
+		List<List<String>> words = new ArrayList<>();
+		List<Integer> counts = new ArrayList<>();
+		for (Map.Entry<List<String>, Integer> entry : entries) {
+			words.add(entry.getKey());
+			counts.add(entry.getValue());
+		}
+		LanguageView view = new LanguageView("Patterns");
+		view.setWords(words, counts);
+		panel.addSection("Collective language", view);
 	}
 
 	@SuppressWarnings("unchecked") // safe by chart: a style is stored only under a key of the same category type

@@ -59,12 +59,18 @@ public class DescriptionPanel extends JPanel {
 	 *            count per category, in the order the bars should appear
 	 */
 	public void addChart(String title, Map<String, Integer> counts) {
+		addSection(title, left(new BarChart(counts)));
+	}
+
+	/** Adds any component below the charts, under a title. */
+	public void addSection(String title, JComponent component) {
 		charts.add(Box.createVerticalStrut(16));
 		JLabel label = new JLabel(title);
 		label.setFont(label.getFont().deriveFont(Font.BOLD));
 		charts.add(left(label));
 		charts.add(Box.createVerticalStrut(4));
-		charts.add(left(new BarChart(counts)));
+		component.setAlignmentX(LEFT_ALIGNMENT);
+		charts.add(component);
 	}
 
 	private static JComponent left(JComponent component) {
