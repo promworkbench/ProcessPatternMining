@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.FontMetrics;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -15,8 +17,8 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * A list of words of a language, of which the user chooses how many to see. Words are shown in the given order; an
- * optional second column shows a count per word.
+ * A list of words of a language, of which the user chooses how many to see. Words are shown in the given order;
+ * further columns can show counts per word.
  */
 public class LanguageView extends JPanel {
 
@@ -27,16 +29,18 @@ public class LanguageView extends JPanel {
 	private final DefaultTableModel rows;
 	private final JTable table;
 	private List<List<String>> words = Collections.emptyList();
-	private List<Integer> counts;
+	private List<List<Integer>> counts = Collections.emptyList();
 
 	/**
-	 * @param countHeader
-	 *            the header of the count column, or {@code null} for no count column
+	 * @param countHeaders
+	 *            the header of each count column
 	 */
-	public LanguageView(String countHeader) {
+	public LanguageView(String... countHeaders) {
 		super(new BorderLayout());
-		Object[] header = countHeader == null ? new Object[] { "Word" } : new Object[] { "Word", countHeader };
-		rows = new DefaultTableModel(header, 0) {
+		List<Object> header = new ArrayList<>();
+		header.add("Word");
+		header.addAll(Arrays.asList(countHeaders));
+		rows = new DefaultTableModel(header.toArray(), 0) {
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -45,8 +49,8 @@ public class LanguageView extends JPanel {
 			}
 		};
 		table = new JTable(rows);
-		if (countHeader != null) {
-			table.getColumnModel().getColumn(1).setMaxWidth(90);
+		for (int column = 1; column <= countHeaders.length; column++) {
+			table.getColumnModel().getColumn(column).setMaxWidth(90);
 		}
 		JSpinner spinner = new JSpinner(shown);
 		((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setColumns(4);
@@ -65,11 +69,12 @@ public class LanguageView extends JPanel {
 
 	/**
 	 * @param counts
-	 *            the count of each word, in the same order, or {@code null} if there is no count column
+	 *            for each count column, the count of each word, in the order of the words
 	 */
-	public void setWords(List<List<String>> words, List<Integer> counts) {
+	@SafeVarargs
+	public final void setWords(List<List<String>> words, List<Integer>... counts) {
 		this.words = words;
-		this.counts = counts;
+		this.counts = Arrays.asList(counts);
 		refresh();
 	}
 
@@ -77,8 +82,12 @@ public class LanguageView extends JPanel {
 		rows.setRowCount(0);
 		int n = Math.min(shown.getNumber().intValue(), words.size());
 		for (int i = 0; i < n; i++) {
-			String word = "\u27E8" + String.join(", ", words.get(i)) + "\u27E9";
-			rows.addRow(counts == null ? new Object[] { word } : new Object[] { word, counts.get(i) });
+			List<Object> row = new ArrayList<>();
+			row.add("\u27E8" + String.join(", ", words.get(i)) + "\u27E9");
+			for (List<Integer> column : counts) {
+				row.add(column.get(i));
+			}
+			rows.addRow(row.toArray());
 		}
 		sizeWordColumn();
 		total.setText("of " + words.size() + (words.size() == 1 ? " word" : " words"));

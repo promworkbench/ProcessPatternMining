@@ -22,23 +22,23 @@ public class PatternOccurrenceSummary {
 	private final ActivityLog log;
 	private final BitSet coveredEvents;
 	private final Map<List<String>, Integer> wordSupport;
-	private final int support;
+	private final BitSet variants;
 
 	/**
 	 * @param coveredEvents
 	 *            the events that are part of at least one occurrence, by their number in the log
 	 * @param wordSupport
 	 *            for each word of the pattern's language, the number of traces in which it occurs
-	 * @param support
-	 *            the number of traces in which the pattern occurs
+	 * @param variants
+	 *            the variants in which the pattern occurs
 	 */
 	public PatternOccurrenceSummary(Pattern pattern, ActivityLog log, BitSet coveredEvents,
-	                                Map<List<String>, Integer> wordSupport, int support) {
+	                                Map<List<String>, Integer> wordSupport, BitSet variants) {
 		this.pattern = pattern;
 		this.log = log;
 		this.coveredEvents = (BitSet) coveredEvents.clone();
 		this.wordSupport = Collections.unmodifiableMap(new LinkedHashMap<>(wordSupport));
-		this.support = support;
+		this.variants = (BitSet) variants.clone();
 	}
 
 	public Pattern getPattern() {
@@ -56,11 +56,35 @@ public class PatternOccurrenceSummary {
 
 	/** The number of traces in which the pattern occurs at least once. */
 	public int getSupport() {
-		return support;
+		return traces(log, variants);
+	}
+
+	/** The variants in which the pattern occurs. Must not be changed. */
+	BitSet getVariants() {
+		return variants;
+	}
+
+	/** The number of traces that have one of the variants. */
+	static int traces(ActivityLog log, BitSet variants) {
+		int traces = 0;
+		for (int variant = variants.nextSetBit(0); variant >= 0; variant = variants.nextSetBit(variant + 1)) {
+			traces += log.getFrequency(variant);
+		}
+		return traces;
 	}
 
 	/** The fraction of all events in the log that are part of at least one occurrence. */
 	public double getCoverage() {
+		return coverage(log, coveredEvents);
+	}
+
+	/** The events that are part of at least one occurrence, by their number in the log. Must not be changed. */
+	BitSet getCoveredEvents() {
+		return coveredEvents;
+	}
+
+	/** The fraction of all events in the log that are in the set, counting each variant by its frequency. */
+	static double coverage(ActivityLog log, BitSet coveredEvents) {
 		long covered = 0;
 		for (int variant = 0; variant < log.getVariantCount(); variant++) {
 			int end = log.getOffset(variant) + log.getVariant(variant).length;

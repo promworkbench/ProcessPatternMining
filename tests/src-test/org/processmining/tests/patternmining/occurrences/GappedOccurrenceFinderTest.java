@@ -22,6 +22,7 @@ import org.processmining.patternmining.algorithms.occurrences.GappedOccurrenceFi
 import org.processmining.patternmining.core.log.ActivityLog;
 import org.processmining.patternmining.core.occurrences.PatternOccurrence;
 import org.processmining.patternmining.core.occurrences.PatternOccurrenceSummary;
+import org.processmining.patternmining.core.occurrences.PatternSetOccurrenceSummary;
 import org.processmining.patternmining.core.patterns.EpisodePattern;
 import org.processmining.patternmining.core.patterns.Pattern;
 import org.processmining.patternmining.core.patterns.PatternSet;
@@ -63,6 +64,17 @@ public class GappedOccurrenceFinderTest {
 		assertEquals("0 2 4", covered(occurrences, 0));
 		assertEquals(1, occurrences.getSupport());
 		assertEquals(0.6, occurrences.getCoverage(), 1e-9);
+	}
+
+	@Test
+	public void setOccursInATraceIfAnyOfItsPatternsDoes() {
+		PatternSet set = new PatternSet("set", Arrays.asList(sequence("a b"), sequence("b c")));
+		ActivityLog log = log("a b", "a b c", "b c", "b c", "c b");
+		PatternSetOccurrenceSummary occurrences = new PatternSetOccurrenceSummary(set, log,
+				new GappedOccurrenceFinder(10).find(set, log));
+		assertEquals(2, occurrences.getPatterns().get(0).getSupport());
+		assertEquals(3, occurrences.getPatterns().get(1).getSupport());
+		assertEquals(4, occurrences.getSupport());
 	}
 
 	@Test
@@ -168,5 +180,15 @@ public class GappedOccurrenceFinderTest {
 		assertEquals(0, all.get(1).getSupport());
 		assertEquals(1, all.get(2).getSupport());
 		assertFalse(all.get(1).isCovered(0, 0));
+	}
+
+	@Test
+	public void setCoversAnEventIfAnyOfItsPatternsDoes() {
+		PatternSet set = new PatternSet("set", Arrays.asList(sequence("a b"), sequence("b c")));
+		ActivityLog log = log("a b c x", "a b c x", "x x");
+		PatternSetOccurrenceSummary occurrences = new PatternSetOccurrenceSummary(set, log,
+				new GappedOccurrenceFinder(10).find(set, log));
+		assertEquals(0.4, occurrences.getPatterns().get(0).getCoverage(), 1e-9);
+		assertEquals(0.6, occurrences.getCoverage(), 1e-9);
 	}
 }

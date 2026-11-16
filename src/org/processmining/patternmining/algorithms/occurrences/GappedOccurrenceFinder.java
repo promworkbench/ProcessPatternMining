@@ -54,11 +54,7 @@ public class GappedOccurrenceFinder implements OccurrenceFinder {
 			}
 			wordSupport.put(word, traces);
 		}
-		int support = 0;
-		for (int v = variantsWithPattern.nextSetBit(0); v >= 0; v = variantsWithPattern.nextSetBit(v + 1)) {
-			support += log.getFrequency(v);
-		}
-		return new PatternOccurrenceSummary(pattern, log, covered, wordSupport, support);
+		return new PatternOccurrenceSummary(pattern, log, covered, wordSupport, variantsWithPattern);
 	}
 
 	/** For every word, word position and event that could take it, the embedding with the smallest span, if any. */

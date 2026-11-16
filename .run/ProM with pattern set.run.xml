@@ -3,7 +3,7 @@
     <option name="MAIN_CLASS_NAME" value="org.processmining.tests.patternmining.PatternSetDevLauncher" />
     <module name="PatternMining" />
     <option name="PROGRAM_PARAMETERS"
-            value="&quot;$PROJECT_DIR$/tests/testfiles/example-pattern-set.zip&quot; &quot;$PROJECT_DIR$/tests/testfiles/pizza_log_tax.zip&quot;" />
+            value="&quot;$PROJECT_DIR$/tests/testfiles/example-pattern-set.zip&quot; &quot;$PROJECT_DIR$/tests/testfiles/pizza_log_tax.zip&quot; &quot;$PROJECT_DIR$/tests/testfiles/pizza-log.xes&quot;" />
     <option name="VM_PARAMETERS" value="-ea -Xmx4G -Djava.library.path=. -Djava.util.Arrays.useLegacyMergeSort=true" />
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
     <method v="2">

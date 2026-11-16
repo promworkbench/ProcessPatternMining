@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.processmining.patternmining.algorithms.description.PatternSetDescriber;
 import org.processmining.patternmining.algorithms.description.descriptors.ActivityCountDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.AlphabetDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.AveragePatternSizeDescriptor;
@@ -35,11 +36,16 @@ public final class DescriptorPresenters {
 		tile(PatternCountDescriptor.KEY, "Patterns");
 		tile(ActivityCountDescriptor.KEY, "Activities");
 		tile(AveragePatternSizeDescriptor.KEY, "Average activities per pattern");
+		tile(PatternSetDescriber.COVERAGE, "Log coverage");
 		chart(AlphabetDescriptor.KEY, "Patterns containing each activity");
 		chart(PatternTypeDescriptor.KEY, "Patterns by type").sortedBy(Comparator.naturalOrder());
 		chart(PatternSizeDescriptor.KEY, "Patterns by number of activities").sortedBy(Comparator.naturalOrder())
 				.format(n -> n + (n == 1 ? " activity" : " activities"));
 		register(LanguageDescriptor.KEY, DescriptorPresenters::presentLanguage);
+		// shown as a column of the collective language
+		register(PatternSetDescriber.WORD_SUPPORT, (result, description, panel) -> {
+		});
+		tile(PatternSetDescriber.SUPPORT, "Share of traces with a pattern");
 	}
 
 	private DescriptorPresenters() {
@@ -68,7 +74,7 @@ public final class DescriptorPresenters {
 		DescriptorPresenter<R> custom = (DescriptorPresenter<R>) CUSTOM.get(key);
 		String title = TITLES.getOrDefault(key, key.getId());
 		if (custom != null) {
-			custom.present(result, panel);
+			custom.present(result, description, panel);
 		} else if (result instanceof Scalar) {
 			panel.addTile(title, ((Scalar) result).getValue());
 		} else if (result instanceof Distribution) {
@@ -76,19 +82,32 @@ public final class DescriptorPresenters {
 		}
 	}
 
-	/** The collective language: words shared by most patterns first, then shorter words first. */
-	private static void presentLanguage(Distribution<List<String>> result, DescriptionPanel panel) {
+	/**
+	 * The collective language: words shared by most patterns first, then shorter words first. If the support of the
+	 * words in a log is known, it is shown as well.
+	 */
+	private static void presentLanguage(Distribution<List<String>> result, PatternSetDescription description,
+			DescriptionPanel panel) {
+		Distribution<List<String>> wordSupport = description.get(PatternSetDescriber.WORD_SUPPORT);
 		List<Map.Entry<List<String>, Integer>> entries = new ArrayList<>(result.getCounts().entrySet());
 		entries.sort(Comparator.<Map.Entry<List<String>, Integer>>comparingInt(e -> -e.getValue())
 				.thenComparingInt(e -> e.getKey().size()).thenComparing(e -> e.getKey().toString()));
 		List<List<String>> words = new ArrayList<>();
 		List<Integer> counts = new ArrayList<>();
+		List<Integer> support = new ArrayList<>();
 		for (Map.Entry<List<String>, Integer> entry : entries) {
 			words.add(entry.getKey());
 			counts.add(entry.getValue());
+			support.add(wordSupport == null ? 0 : wordSupport.getCount(entry.getKey()));
 		}
-		LanguageView view = new LanguageView("Patterns");
-		view.setWords(words, counts);
+		LanguageView view;
+		if (wordSupport == null) {
+			view = new LanguageView("Patterns");
+			view.setWords(words, counts);
+		} else {
+			view = new LanguageView("Patterns", "Support");
+			view.setWords(words, counts, support);
+		}
 		panel.addSection("Collective language", view);
 	}
 
