@@ -168,17 +168,31 @@ public class DescriptionPanel extends JPanel {
 
 	/** Adds any component on a card of its own, under the title of the descriptor. */
 	public void addSection(DescriptorKey<?> key, JComponent component) {
+		addSection(key.getId(), DescriptorPresenters.title(key), DescriptorPresenters.help(key), component);
+	}
+
+	/**
+	 * Adds a card that is not tied to one descriptor, such as one card for several descriptors.
+	 *
+	 * @param id
+	 *            remembers the place of the card; must differ from the ids of the descriptor keys
+	 */
+	public void addSection(String id, String title, String help, JComponent component) {
 		JPanel card = card(new BorderLayout(0, 8));
-		card.add(header(key, Font.BOLD), BorderLayout.NORTH);
+		card.add(header(title, help, Font.BOLD), BorderLayout.NORTH);
 		card.add(transparent(component), BorderLayout.CENTER);
-		addCard(key, card);
+		addCard(id, card);
 	}
 
 	/** Registers the card of a descriptor and lets the user drag it to another place. */
 	private void addCard(DescriptorKey<?> key, JPanel card) {
-		card.setName(key.getId());
-		cards.put(key.getId(), card);
-		order.add(key.getId());
+		addCard(key.getId(), card);
+	}
+
+	private void addCard(String id, JPanel card) {
+		card.setName(id);
+		cards.put(id, card);
+		order.add(id);
 		MouseAdapter mover = new MouseAdapter() {
 			@Override
 			public void mouseDragged(MouseEvent event) {
@@ -276,11 +290,15 @@ public class DescriptionPanel extends JPanel {
 
 	/** The title of the descriptor and, if it has an explanation, a mark that shows it on hover and on click. */
 	private static JComponent header(DescriptorKey<?> key, int fontStyle) {
+		return header(DescriptorPresenters.title(key), DescriptorPresenters.help(key), fontStyle);
+	}
+
+	private static JComponent header(String text, String explanation, int fontStyle) {
 		JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-		JLabel title = new JLabel(DescriptorPresenters.title(key));
+		JLabel title = new JLabel(text);
 		title.setFont(title.getFont().deriveFont(fontStyle));
 		header.add(title);
-		String help = wrapped(DescriptorPresenters.help(key));
+		String help = wrapped(explanation);
 		if (help != null) {
 			JLabel mark = new JLabel("?");
 			mark.setFont(mark.getFont().deriveFont(Font.BOLD, 10f));

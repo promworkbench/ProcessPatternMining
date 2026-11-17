@@ -1,14 +1,23 @@
 package org.processmining.patternmining.visualization.descriptors;
 
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.prefs.Preferences;
+
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
 
 import org.processmining.patternmining.algorithms.description.descriptors.set.ActivityCountDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.AlphabetDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.AveragePatternSizeDescriptor;
+import org.processmining.patternmining.algorithms.description.PatternOrdering;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageCurveDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.DuplicateCoverageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.PrecisionDescriptor;
@@ -18,15 +27,18 @@ import org.processmining.patternmining.algorithms.description.descriptors.set.Pa
 import org.processmining.patternmining.algorithms.description.descriptors.set.PatternTypeDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.SupportDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.WordSupportDescriptor;
+import org.processmining.patternmining.core.descriptors.CumulativeCurve;
 import org.processmining.patternmining.core.descriptors.DescriptorKey;
 import org.processmining.patternmining.core.descriptors.DescriptorResult;
 import org.processmining.patternmining.core.descriptors.Distribution;
 import org.processmining.patternmining.core.descriptors.PatternSetDescription;
 import org.processmining.patternmining.core.descriptors.Scalar;
 import org.processmining.patternmining.visualization.LanguageView;
+import org.processmining.patternmining.visualization.LineChart;
 
 /**
- * Presents descriptor results by their shape: a {@link Scalar} as a tile, a {@link Distribution} as a bar chart. Per
+ * Presents descriptor results by their shape: a {@link Scalar} as a tile, a {@link Distribution} as a bar chart, a
+ * {@link CumulativeCurve} as a line chart, all curves together on one card with a list to choose the ordering. Per
  * key only a title, an explanation and, for charts, a {@link ChartStyle} are configured; keys without them use the key id and the
  * default style. A key that needs a custom view can {@link #register} its own presenter.
  */
@@ -36,6 +48,15 @@ public final class DescriptorPresenters {
 	private static final Map<DescriptorKey<?>, String> HELP = new HashMap<>();
 	private static final Map<DescriptorKey<?>, ChartStyle<?>> CHART_STYLES = new HashMap<>();
 	private static final Map<DescriptorKey<?>, DescriptorPresenter<?>> CUSTOM = new HashMap<>();
+	/** The name of each coverage curve in the list of the curve card. */
+	private static final Map<DescriptorKey<?>, String> CHOICES = new HashMap<>();
+	private static final Preferences PREFERENCES = Preferences.userNodeForPackage(DescriptorPresenters.class);
+	/** The preference with the key id of the coverage curve that was chosen last. */
+	private static final String CHOSEN_CURVE = "curve";
+	private static final String CURVE_TITLE = "Coverage curve";
+	private static final String CURVE_HELP = "The log coverage of the first patterns, for each number of patterns."
+			+ " Which patterns come first depends on the chosen order; hover over the list to see what the order"
+			+ " means. Customize decides which orders are in the list.";
 
 	static {
 		tile(PatternCountDescriptor.KEY, "Patterns", "The number of patterns in the set.");
@@ -60,6 +81,14 @@ public final class DescriptorPresenters {
 				"The number of patterns of each size, where the size of a pattern is its number of different activities.")
 						.sortedBy(Comparator.naturalOrder())
 						.format(n -> n + (n == 1 ? " activity" : " activities"));
+		curve(CoverageCurveDescriptor.key(PatternOrdering.byAddedCoverageGreedy()), "Coverage curve by added coverage",
+				"By added coverage", "Greedy for collective coverage: each next pattern is the one that adds the most"
+						+ " coverage to the ones before it. Where the curve flattens, the remaining patterns cover mostly"
+						+ " what the ones before them already cover.");
+		curve(CoverageCurveDescriptor.key(PatternOrdering.byOwnCoverage()), "Coverage curve by own coverage",
+				"By own coverage", "The patterns are ordered by their own coverage, most first. Where the curve rises"
+						+ " less than the next pattern covers on its own, that pattern covers what the ones before it"
+						+ " already cover.");
 		register(LanguageDescriptor.KEY, "Collective language",
 				"The words (sequences of activities) that the patterns allow. For each word, Patterns is the number of"
 						+ " patterns that allow it. Words allowed by the most patterns come first.",
@@ -100,8 +129,22 @@ public final class DescriptorPresenters {
 		CUSTOM.put(key, presenter);
 	}
 
+	/**
+	 * Configures a coverage curve. All curves share one card, on which the user chooses the ordering.
+	 *
+	 * @param choice
+	 *            the name of the ordering in the list of the card
+	 * @param help
+	 *            explains the ordering
+	 */
+	public static void curve(DescriptorKey<CumulativeCurve> key, String title, String choice, String help) {
+		TITLES.put(key, title);
+		HELP.put(key, help);
+		CHOICES.put(key, choice);
+	}
+
 	/** The title of the descriptor: the configured one, or the key id. */
-	static String title(DescriptorKey<?> key) {
+	public static String title(DescriptorKey<?> key) {
 		return TITLES.getOrDefault(key, key.getId());
 	}
 
@@ -121,7 +164,68 @@ public final class DescriptorPresenters {
 			panel.addTile(key, ((Scalar) result).getValue());
 		} else if (result instanceof Distribution) {
 			panel.addChart(key, bars(key, (Distribution<?>) result));
+		} else if (result instanceof CumulativeCurve) {
+			presentCurves(key, description, panel);
 		}
+	}
+
+	/**
+	 * One card for all coverage curves that the user wants to see, with a list to choose the ordering. The card belongs
+	 * to the first of those curves; the others add nothing.
+	 */
+	private static void presentCurves(DescriptorKey<?> key, PatternSetDescription description,
+			DescriptionPanel panel) {
+		List<DescriptorKey<?>> keys = new ArrayList<>();
+		for (DescriptorKey<?> other : description.getKeys()) {
+			if (description.get(other) instanceof CumulativeCurve && DescriptionPanel.isShown(other)) {
+				keys.add(other);
+			}
+		}
+		if (keys.isEmpty() || !keys.get(0).equals(key)) {
+			return;
+		}
+		JComboBox<String> choice = new JComboBox<>();
+		for (DescriptorKey<?> curve : keys) {
+			choice.addItem(CHOICES.getOrDefault(curve, title(curve)));
+		}
+		JPanel view = new JPanel(new BorderLayout());
+		choice.addActionListener(event -> {
+			if (choice.getSelectedIndex() < 0) {
+				return;
+			}
+			DescriptorKey<?> chosen = keys.get(choice.getSelectedIndex());
+			PREFERENCES.put(CHOSEN_CURVE, chosen.getId());
+			choice.setToolTipText(help(chosen) == null ? null
+					: "<html><div style='width:260px'>" + help(chosen) + "</div></html>");
+			view.removeAll();
+			view.add(chart((CumulativeCurve) description.get(chosen)));
+			view.revalidate();
+			view.repaint();
+		});
+		int remembered = 0;
+		for (int i = 0; i < keys.size(); i++) {
+			if (keys.get(i).getId().equals(PREFERENCES.get(CHOSEN_CURVE, null))) {
+				remembered = i;
+			}
+		}
+		choice.setSelectedIndex(-1);
+		choice.setSelectedIndex(remembered);
+		JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		bar.add(new JLabel("Order of the patterns:"));
+		bar.add(choice);
+		JPanel section = new JPanel(new BorderLayout(0, 6));
+		section.add(bar, BorderLayout.NORTH);
+		section.add(view, BorderLayout.CENTER);
+		panel.addSection("coverage-curve", CURVE_TITLE, CURVE_HELP, section);
+	}
+
+	/** The value over the number of patterns. */
+	private static LineChart chart(CumulativeCurve curve) {
+		double[] values = new double[curve.size()];
+		for (int i = 1; i <= curve.size(); i++) {
+			values[i - 1] = curve.getValue(i);
+		}
+		return new LineChart(values, "patterns");
 	}
 
 	/**

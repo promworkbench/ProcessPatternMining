@@ -21,6 +21,7 @@ import org.processmining.framework.plugin.PluginContext;
 import org.processmining.framework.plugin.annotations.Plugin;
 import org.processmining.framework.plugin.annotations.PluginVariant;
 import org.processmining.patternmining.algorithms.description.PatternSetDescriber;
+import org.processmining.patternmining.core.descriptors.PatternSetDescription;
 import org.processmining.patternmining.core.occurrences.PatternSetOccurrenceSummary;
 import org.processmining.patternmining.core.patterns.PatternSet;
 import org.processmining.patternmining.visualization.PatternBrowserPanel;
@@ -70,8 +71,9 @@ public class PatternSetVisualizer {
 	private static void show(PatternSetOccurrenceSummary occurrences, JTabbedPane tabs) {
 		int selected = Math.max(0, tabs.getSelectedIndex());
 		tabs.removeAll();
-		tabs.addTab("Overview", new DescriptionPanel(PatternSetDescriber.describe(occurrences)));
-		tabs.addTab("Patterns", new PatternBrowserPanel(occurrences));
+		PatternSetDescription description = PatternSetDescriber.describe(occurrences);
+		tabs.addTab("Overview", new DescriptionPanel(description));
+		tabs.addTab("Patterns", new PatternBrowserPanel(occurrences, description));
 		tabs.setSelectedIndex(selected);
 	}
 

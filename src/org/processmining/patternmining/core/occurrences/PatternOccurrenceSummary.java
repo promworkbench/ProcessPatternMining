@@ -79,23 +79,13 @@ public class PatternOccurrenceSummary {
 	}
 
 	/** The events that are part of at least one occurrence, by their number in the log. Must not be changed. */
-	BitSet getCoveredEvents() {
+	public BitSet getCoveredEvents() {
 		return coveredEvents;
 	}
 
 	/** The fraction of all events in the log that are in the set, counting each variant by its frequency. */
-	static double coverage(ActivityLog log, BitSet coveredEvents) {
-		long covered = 0;
-		for (int variant = 0; variant < log.getVariantCount(); variant++) {
-			int end = log.getOffset(variant) + log.getVariant(variant).length;
-			int inVariant = 0;
-			for (int event = coveredEvents.nextSetBit(log.getOffset(variant)); event >= 0
-					&& event < end; event = coveredEvents.nextSetBit(event + 1)) {
-				inVariant++;
-			}
-			covered += (long) inVariant * log.getFrequency(variant);
-		}
-		return log.getEventCount() == 0 ? 0 : (double) covered / log.getEventCount();
+	public static double coverage(ActivityLog log, BitSet coveredEvents) {
+		return log.getEventCount() == 0 ? 0 : (double) log.getEventCount(coveredEvents) / log.getEventCount();
 	}
 
 	/** For each word of the pattern's language, the number of traces in which it occurs. */

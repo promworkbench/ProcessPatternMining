@@ -18,7 +18,7 @@ import org.processmining.patternmining.core.patterns.PatternSet;
 /** Finds where the patterns of a set occur in an event log. */
 public class AnalyzePatternSetOnLogPlugin {
 
-	static final int DEFAULT_MAX_SPAN = 10;
+	public static final int DEFAULT_MAX_SPAN = 10;
 
 	/**
 	 * Uses the first classifier of the log and the default maximum span. Both can be changed in the view of the
@@ -37,7 +37,7 @@ public class AnalyzePatternSetOnLogPlugin {
 	}
 
 	/** The classifiers of the log, or the event name if it has none. */
-	static List<XEventClassifier> classifiers(XLog log) {
+	public static List<XEventClassifier> classifiers(XLog log) {
 		List<XEventClassifier> classifiers = new ArrayList<>(log.getClassifiers());
 		if (classifiers.isEmpty()) {
 			classifiers.add(new XEventNameClassifier());
