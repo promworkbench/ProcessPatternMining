@@ -6,7 +6,6 @@ import org.processmining.patternmining.algorithms.description.PatternOrdering;
 import org.processmining.patternmining.algorithms.description.descriptors.OccurrenceDescriptor;
 import org.processmining.patternmining.core.descriptors.CumulativeCurve;
 import org.processmining.patternmining.core.descriptors.DescriptorKey;
-import org.processmining.patternmining.core.occurrences.PatternOccurrenceSummary;
 import org.processmining.patternmining.core.occurrences.PatternSetOccurrenceSummary;
 
 /**
@@ -38,7 +37,7 @@ public class CoverageCurveDescriptor implements OccurrenceDescriptor<CumulativeC
 		BitSet covered = new BitSet();
 		for (int i = 0; i < order.length; i++) {
 			covered.or(occurrences.getPatterns().get(order[i]).getCoveredEvents());
-			coverage[i] = PatternOccurrenceSummary.coverage(occurrences.getLog(), covered);
+			coverage[i] = occurrences.getLog().getEventFraction(covered);
 		}
 		return new CumulativeCurve(order, coverage);
 	}

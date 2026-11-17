@@ -47,7 +47,7 @@ public class GappedOccurrenceFinder implements OccurrenceFinder {
 				BitSet candidates = variantsWithAll(activities, log);
 				for (int v = candidates.nextSetBit(0); v >= 0; v = candidates.nextSetBit(v + 1)) {
 					if (cover(activities, log.getVariant(v), log.getOffset(v), covered, events)) {
-						traces += log.getFrequency(v);
+						traces += log.getTraceCount(v);
 						variantsWithPattern.set(v);
 					}
 				}

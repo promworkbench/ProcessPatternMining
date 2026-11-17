@@ -22,7 +22,7 @@ public final class ActivityLog {
 	private final List<String> activities = new ArrayList<>();
 	private final Map<String, Integer> activityIds = new HashMap<>();
 	private final int[][] variants;
-	private final int[] frequencies;
+	private final int[] tracesPerVariant;
 	private final int[] offsets;
 	private final List<BitSet> variantsWithActivity = new ArrayList<>();
 	private final int traceCount;
@@ -49,7 +49,7 @@ public final class ActivityLog {
 			counts.merge(encoded, 1, Integer::sum);
 		}
 		variants = new int[counts.size()][];
-		frequencies = new int[counts.size()];
+		tracesPerVariant = new int[counts.size()];
 		offsets = new int[counts.size() + 1];
 		int allTraces = 0;
 		long allEvents = 0;
@@ -61,7 +61,7 @@ public final class ActivityLog {
 				variantsWithActivity.get(variant[i]).set(v);
 			}
 			variants[v] = variant;
-			frequencies[v] = entry.getValue();
+			tracesPerVariant[v] = entry.getValue();
 			offsets[v + 1] = offsets[v] + variant.length;
 			allTraces += entry.getValue();
 			allEvents += (long) entry.getValue() * variant.length;
@@ -103,11 +103,6 @@ public final class ActivityLog {
 		return variants[variant];
 	}
 
-	/** The number of traces with this variant. */
-	public int getFrequency(int variant) {
-		return frequencies[variant];
-	}
-
 	/** The number of the variant's first event; its event at position {@code p} has number {@code offset + p}. */
 	public int getOffset(int variant) {
 		return offsets[variant];
@@ -123,8 +118,57 @@ public final class ActivityLog {
 		return traceCount;
 	}
 
+	/** The number of traces with this variant. */
+	public int getTraceCount(int variant) {
+		return tracesPerVariant[variant];
+	}
+
 	/** The number of events, counting every trace of every variant. */
 	public long getEventCount() {
 		return eventCount;
+	}
+
+	/**
+	 * The number of events that the set stands for, counting every trace of every variant.
+	 *
+	 * @param events
+	 *            events by their number in the log
+	 */
+	public long getEventCount(BitSet events) {
+		long count = 0;
+		for (int variant = 0; variant < variants.length; variant++) {
+			int inVariant = 0;
+			for (int event = events.nextSetBit(offsets[variant]); event >= 0
+					&& event < offsets[variant + 1]; event = events.nextSetBit(event + 1)) {
+				inVariant++;
+			}
+			count += (long) inVariant * tracesPerVariant[variant];
+		}
+		return count;
+	}
+
+	/**
+	 * The fraction of all events of the log that the set stands for, counting every trace of every variant; 0 if the log
+	 * has no events.
+	 *
+	 * @param events
+	 *            events by their number in the log
+	 */
+	public double getEventFraction(BitSet events) {
+		return eventCount == 0 ? 0 : (double) getEventCount(events) / eventCount;
+	}
+
+	/**
+	 * The number of traces that have one of the variants.
+	 *
+	 * @param variants
+	 *            variants by their number in the log
+	 */
+	public int getTraceCount(BitSet variants) {
+		int traces = 0;
+		for (int variant = variants.nextSetBit(0); variant >= 0; variant = variants.nextSetBit(variant + 1)) {
+			traces += tracesPerVariant[variant];
+		}
+		return traces;
 	}
 }

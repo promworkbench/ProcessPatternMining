@@ -66,9 +66,9 @@ public class ActivityLogTest {
 		ActivityLog log = log("a b", "b a", "a b", "a b");
 		assertEquals(2, log.getVariantCount());
 		assertEquals("a b", variant(log, 0));
-		assertEquals(3, log.getFrequency(0));
+		assertEquals(3, log.getTraceCount(0));
 		assertEquals("b a", variant(log, 1));
-		assertEquals(1, log.getFrequency(1));
+		assertEquals(1, log.getTraceCount(1));
 	}
 
 	@Test
@@ -99,7 +99,7 @@ public class ActivityLogTest {
 		ActivityLog log = log("", "a", "");
 		assertEquals(2, log.getVariantCount());
 		assertEquals(0, log.getVariant(0).length);
-		assertEquals(2, log.getFrequency(0));
+		assertEquals(2, log.getTraceCount(0));
 		assertEquals(3, log.getTraceCount());
 		assertEquals(1, log.getEventCount());
 	}
@@ -128,7 +128,7 @@ public class ActivityLogTest {
 		ActivityLog log = ActivityLog.of(xlog, new XEventNameClassifier());
 		assertEquals(2, log.getVariantCount());
 		assertEquals("a b", variant(log, 0));
-		assertEquals(2, log.getFrequency(0));
+		assertEquals(2, log.getTraceCount(0));
 		assertEquals("c", variant(log, 1));
 		assertEquals(3, log.getTraceCount());
 	}

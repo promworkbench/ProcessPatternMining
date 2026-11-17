@@ -47,7 +47,7 @@ public class PatternSetOccurrenceSummary {
 
 	/** The fraction of all events in the log that are part of an occurrence of at least one pattern. */
 	public double getCoverage() {
-		return PatternOccurrenceSummary.coverage(log, getCoveredEvents());
+		return log.getEventFraction(getCoveredEvents());
 	}
 
 	/** The events that are part of an occurrence of at least one pattern, by their number in the log. */
@@ -77,7 +77,7 @@ public class PatternSetOccurrenceSummary {
 			}
 			atLeast[0].or(pattern.getCoveredEvents());
 		}
-		return PatternOccurrenceSummary.coverage(log, atLeast[k - 1]);
+		return log.getEventFraction(atLeast[k - 1]);
 	}
 
 	/** The words of the collective language of the set that occur in the log. */
@@ -91,7 +91,7 @@ public class PatternSetOccurrenceSummary {
 
 	/** The fraction of all events in the log that are part of occurrences of at least two patterns. */
 	public double getDuplicateCoverage() {
-		return PatternOccurrenceSummary.coverage(log, getDuplicateEvents());
+		return log.getEventFraction(getDuplicateEvents());
 	}
 
 	/**
@@ -104,7 +104,7 @@ public class PatternSetOccurrenceSummary {
 	public double getDuplicateCoverage(int pattern) {
 		BitSet duplicates = (BitSet) patterns.get(pattern).getCoveredEvents().clone();
 		duplicates.and(getDuplicateEvents());
-		return PatternOccurrenceSummary.coverage(log, duplicates);
+		return log.getEventFraction(duplicates);
 	}
 
 	private BitSet getDuplicateEvents() {
@@ -143,7 +143,7 @@ public class PatternSetOccurrenceSummary {
 		for (PatternOccurrenceSummary pattern : patterns) {
 			variants.or(pattern.getVariants());
 		}
-		return PatternOccurrenceSummary.traces(log, variants);
+		return log.getTraceCount(variants);
 	}
 
 	@Override
