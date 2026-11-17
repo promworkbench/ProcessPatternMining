@@ -11,6 +11,8 @@ import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
 import org.processmining.patternmining.algorithms.comparison.SetSimilarity;
 import org.processmining.patternmining.core.patterns.Pattern;
 
+import java.util.Collections;
+
 /**
  * The similarity of the eventually-follows relations of the two patterns: the pairs (x, y) such that y comes after x
  * in some word of the language. The relation of a pattern is computed once and kept.
@@ -18,7 +20,7 @@ import org.processmining.patternmining.core.patterns.Pattern;
 public class EventuallyFollowsSimilarity implements PatternSimilarity {
 
 	private final SetSimilarity sets;
-	private final Map<Pattern, Set<List<String>>> relations = new IdentityHashMap<>();
+	private final Map<Pattern, Set<List<String>>> relations = Collections.synchronizedMap(new IdentityHashMap<>());
 
 	public EventuallyFollowsSimilarity(SetSimilarity sets) {
 		this.sets = sets;

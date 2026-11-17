@@ -1,20 +1,16 @@
 package org.processmining.tests.patternmining.comparison;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 import java.util.Arrays;
-import java.util.Random;
 
 import org.junit.Test;
 import org.processmining.patternmining.algorithms.comparison.patternsimilarity.ActivitySimilarity;
-import org.processmining.patternmining.algorithms.comparison.Assignment;
-import org.processmining.patternmining.algorithms.comparison.patternsetsimilarity.CollectiveSimilarity;
+import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
 import org.processmining.patternmining.algorithms.comparison.setsimilarity.Dice;
 import org.processmining.patternmining.algorithms.comparison.patternsimilarity.EventuallyFollowsSimilarity;
 import org.processmining.patternmining.algorithms.comparison.setsimilarity.Jaccard;
 import org.processmining.patternmining.algorithms.comparison.patternsimilarity.LanguageSimilarity;
-import org.processmining.patternmining.algorithms.comparison.patternsetsimilarity.MatchedSimilarity;
 import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
 import org.processmining.patternmining.algorithms.comparison.PatternSetSimilarity;
 import org.processmining.patternmining.algorithms.comparison.patternsimilarity.WeightedSimilarity;
@@ -101,8 +97,8 @@ public class PatternSimilarityTest {
 		PatternSet one = new PatternSet("one", Arrays.asList(sequence("a b"), sequence("b c")));
 		PatternSet split = new PatternSet("split", Arrays.asList(sequence("b c"), sequence("a b"), sequence("a b")));
 		PatternSet other = new PatternSet("other", Arrays.asList(sequence("a b"), sequence("c d")));
-		PatternSetSimilarity activities = new CollectiveSimilarity(new ActivitySimilarity(new Jaccard()));
-		PatternSetSimilarity language = new CollectiveSimilarity(new LanguageSimilarity());
+		PatternSetSimilarity activities = PatternSetSimilarity.collective(new ActivitySimilarity(new Jaccard()));
+		PatternSetSimilarity language = PatternSetSimilarity.collective(new LanguageSimilarity());
 		assertEquals(1, activities.similarity(one, split), 1e-9);
 		assertEquals(1, language.similarity(one, split), 1e-9);
 		// a b c against a b c d
@@ -116,52 +112,20 @@ public class PatternSimilarityTest {
 		PatternSet one = new PatternSet("one", Arrays.asList(sequence("a b"), sequence("b c")));
 		PatternSet split = new PatternSet("split", Arrays.asList(sequence("b c"), sequence("a b"), sequence("a b")));
 		PatternSet other = new PatternSet("other", Arrays.asList(sequence("x y"), sequence("a b")));
-		PatternSetSimilarity similarity = new MatchedSimilarity(new LanguageSimilarity());
+		PatternSetSimilarity similarity = PatternSetSimilarity.matched(new LanguageSimilarity(),
+				SimilarityBasedMatching.optimal());
 		assertEquals(1, similarity.similarity(one, one), 1e-9);
 		// two pairs of equal patterns, one a b stays unmatched
 		assertEquals(2.0 * 2 / 5, similarity.similarity(one, split), 1e-9);
 		assertEquals(similarity.similarity(one, split), similarity.similarity(split, one), 1e-9);
 		assertEquals(0.5, similarity.similarity(one, other), 1e-9);
-		assertEquals(0, similarity.similarity(one, new PatternSet("empty", Arrays.<Pattern>asList())), 1e-9);
+		PatternSet empty = new PatternSet("empty", Arrays.<Pattern>asList());
+		assertEquals(0, similarity.similarity(one, empty), 1e-9);
+		assertEquals(0, similarity.similarity(empty, one), 1e-9);
+		// with best matches, the second a b has its equal as well
+		PatternSetSimilarity best = PatternSetSimilarity.matched(new LanguageSimilarity(),
+				SimilarityBasedMatching.best());
+		assertEquals(1, best.similarity(one, split), 1e-9);
 	}
 
-	@Test
-	public void assignmentIsTheCheapestOne() {
-		assertArrayEquals(new int[] { 1, 0, 2 },
-				Assignment.cheapest(new double[][] { { 4, 1, 3 }, { 2, 0, 5 }, { 3, 2, 2 } }));
-		assertArrayEquals(new int[] { 2 }, Assignment.cheapest(new double[][] { { 5, 4, 1 } }));
-		Random random = new Random(7);
-		for (int run = 0; run < 200; run++) {
-			int rows = 1 + random.nextInt(5);
-			double[][] cost = new double[rows][rows + random.nextInt(3)];
-			for (double[] row : cost) {
-				for (int j = 0; j < row.length; j++) {
-					row[j] = random.nextInt(10);
-				}
-			}
-			int[] columns = Assignment.cheapest(cost);
-			double sum = 0;
-			for (int i = 0; i < rows; i++) {
-				sum += cost[i][columns[i]];
-			}
-			assertEquals(rows, Arrays.stream(columns).distinct().count());
-			assertEquals(cheapest(cost, 0, new boolean[cost[0].length]), sum, 1e-9);
-		}
-	}
-
-	/** The cheapest assignment of the rows from the given one on, found by trying all. */
-	private static double cheapest(double[][] cost, int row, boolean[] taken) {
-		if (row == cost.length) {
-			return 0;
-		}
-		double best = Double.POSITIVE_INFINITY;
-		for (int j = 0; j < taken.length; j++) {
-			if (!taken[j]) {
-				taken[j] = true;
-				best = Math.min(best, cost[row][j] + cheapest(cost, row + 1, taken));
-				taken[j] = false;
-			}
-		}
-		return best;
-	}
 }

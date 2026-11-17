@@ -1,23 +1,19 @@
-package org.processmining.patternmining.algorithms.comparison;
+package org.processmining.patternmining.algorithms.comparison.matching;
 
 import java.util.Arrays;
 
-/** The assignment problem, solved with the Hungarian algorithm in cubic time. */
-public final class Assignment {
+import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
 
-	private Assignment() {
-	}
+/**
+ * Matches rows and columns one to one such that the summed similarity of the pairs is maximal: the assignment problem,
+ * solved with the Hungarian algorithm in cubic time. If there are more rows than columns, some rows stay unmatched.
+ */
+public class OptimalMatching implements SimilarityBasedMatching {
 
-	/**
-	 * Matches rows and columns one to one such that the summed similarity of the matched ones is maximal, and
-	 * returns twice that sum divided by the number of rows and columns: 1 if everything is matched to its equal.
-	 *
-	 * @param similarity the similarity of each row and column, between 0 and 1
-	 */
-	public static double similarity(double[][] similarity, int rows, int columns) {
-		if (rows == 0 || columns == 0) {
-			return rows == columns ? 1 : 0;
-		}
+	@Override
+	public int[] match(double[][] similarity) {
+		int rows = similarity.length;
+		int columns = rows == 0 ? 0 : similarity[0].length;
 		// the fewer ones are the rows of the assignment, which looks for the lowest cost
 		boolean swap = rows > columns;
 		double[][] cost = new double[Math.min(rows, columns)][Math.max(rows, columns)];
@@ -26,12 +22,17 @@ public final class Assignment {
 				cost[swap ? j : i][swap ? i : j] = 1 - similarity[i][j];
 			}
 		}
-		int[] match = cheapest(cost);
-		double total = 0;
-		for (int i = 0; i < match.length; i++) {
-			total += 1 - cost[i][match[i]];
+		int[] cheapest = cheapest(cost);
+		int[] match = new int[rows];
+		Arrays.fill(match, -1);
+		for (int i = 0; i < cheapest.length; i++) {
+			if (swap) {
+				match[cheapest[i]] = i;
+			} else {
+				match[i] = cheapest[i];
+			}
 		}
-		return 2 * total / (rows + columns);
+		return match;
 	}
 
 	/**
@@ -40,7 +41,7 @@ public final class Assignment {
 	 * @param cost the cost of each row and column; there are at least as many columns as rows
 	 * @return the column of each row
 	 */
-	public static int[] cheapest(double[][] cost) {
+	private static int[] cheapest(double[][] cost) {
 		int rows = cost.length;
 		int columns = rows == 0 ? 0 : cost[0].length;
 		// rows and columns are counted from 1; column 0 stands for "not yet assigned"

@@ -1,6 +1,7 @@
 package org.processmining.patternmining.algorithms.comparison;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.processmining.patternmining.core.patterns.Pattern;
 
@@ -11,6 +12,19 @@ import org.processmining.patternmining.core.patterns.Pattern;
 public interface PatternSimilarity {
 
 	double similarity(Pattern a, Pattern b);
+
+	/** The similarity of all pairs built from the two lists. */
+	default double[][] pairwise(List<? extends Pattern> rows, List<? extends Pattern> columns) {
+		rows.parallelStream().forEach(Pattern::getLanguage);
+		columns.parallelStream().forEach(Pattern::getLanguage);
+		double[][] similarities = new double[rows.size()][columns.size()];
+		IntStream.range(0, rows.size()).parallel().forEach(i -> {
+			for (int j = 0; j < columns.size(); j++) {
+				similarities[i][j] = similarity(rows.get(i), columns.get(j));
+			}
+		});
+		return similarities;
+	}
 
 	/** The similarity of every pair of the patterns. */
 	default double[][] pairwise(List<? extends Pattern> patterns) {
