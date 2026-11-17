@@ -5,7 +5,6 @@ import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.processmining.patternmining.core.log.ActivityLog;
@@ -120,21 +119,6 @@ public class PatternSetOccurrenceSummary {
 			duplicateEvents = duplicates;
 		}
 		return duplicateEvents;
-	}
-
-	/** The fraction of the words of the collective language of the set that occur in the log. */
-	public double getPrecision() {
-		Set<List<String>> words = new HashSet<>();
-		Set<List<String>> observed = new HashSet<>();
-		for (PatternOccurrenceSummary pattern : patterns) {
-			for (Map.Entry<List<String>, Integer> word : pattern.getWordSupport().entrySet()) {
-				words.add(word.getKey());
-				if (word.getValue() > 0) {
-					observed.add(word.getKey());
-				}
-			}
-		}
-		return words.isEmpty() ? 0 : (double) observed.size() / words.size();
 	}
 
 	/** The number of traces in which at least one pattern occurs. */

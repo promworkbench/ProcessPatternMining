@@ -206,13 +206,12 @@ public class GappedOccurrenceFinderTest {
 	}
 
 	@Test
-	public void precisionOfTheSetCountsEachWordOnce() {
+	public void precisionAndDuplicateCoverageOfEachPattern() {
 		PatternSet set = new PatternSet("set",
 				Arrays.asList(sequence("a b"), sequence("a b"), sequence("b c"), sequence("x y")));
 		ActivityLog log = log("a b c", "a b c", "b c d");
 		PatternSetOccurrenceSummary occurrences = new PatternSetOccurrenceSummary(set, log,
 				new GappedOccurrenceFinder(10).find(set, log));
-		assertEquals(2.0 / 3, occurrences.getPrecision(), 1e-9);
 		assertEquals(1, occurrences.getPatterns().get(0).getPrecision(), 1e-9);
 		assertEquals(0, occurrences.getPatterns().get(3).getPrecision(), 1e-9);
 		// the two equal patterns cover the same events: a and b of the two traces a b c

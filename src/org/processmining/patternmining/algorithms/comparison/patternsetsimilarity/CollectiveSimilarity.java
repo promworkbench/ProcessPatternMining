@@ -1,13 +1,14 @@
 package org.processmining.patternmining.algorithms.comparison.patternsetsimilarity;
 
 import java.util.IdentityHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.processmining.patternmining.algorithms.comparison.PatternSetSimilarity;
 import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
+import org.processmining.patternmining.algorithms.description.descriptors.set.AlphabetDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.set.LanguageDescriptor;
 import org.processmining.patternmining.core.patterns.Pattern;
 import org.processmining.patternmining.core.patterns.PatternSet;
 
@@ -31,12 +32,8 @@ public class CollectiveSimilarity implements PatternSetSimilarity {
 	}
 
 	private static Pattern combine(PatternSet set) {
-		Set<String> alphabet = new LinkedHashSet<>();
-		Set<List<String>> language = new LinkedHashSet<>();
-		for (Pattern pattern : set.getPatterns()) {
-			alphabet.addAll(pattern.getAlphabet());
-			language.addAll(pattern.getLanguage());
-		}
+		Set<String> alphabet = new AlphabetDescriptor().describe(set).getCounts().keySet();
+		Set<List<String>> language = new LanguageDescriptor().describe(set).getCounts().keySet();
 		return new Pattern() {
 			@Override
 			public String getName() {
