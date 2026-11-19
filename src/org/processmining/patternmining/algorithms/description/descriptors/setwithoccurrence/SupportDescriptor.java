@@ -3,6 +3,7 @@ package org.processmining.patternmining.algorithms.description.descriptors.setwi
 import org.processmining.patternmining.algorithms.description.descriptors.OccurrenceDescriptor;
 import org.processmining.patternmining.core.descriptors.DescriptorKey;
 import org.processmining.patternmining.core.descriptors.Scalar;
+import org.processmining.patternmining.core.log.ActivityLog;
 import org.processmining.patternmining.core.occurrences.PatternSetOccurrenceSummary;
 
 /** The fraction of the traces of the log in which at least one pattern occurs. */
@@ -17,7 +18,8 @@ public class SupportDescriptor implements OccurrenceDescriptor<Scalar> {
 
 	@Override
 	public Scalar describe(PatternSetOccurrenceSummary occurrences) {
-		int traces = occurrences.getLog().getTraceCount();
-		return new Scalar(traces == 0 ? 0 : (double) occurrences.getSupport() / traces);
+		ActivityLog log = occurrences.getLog();
+		int traces = log.getTraceCount();
+		return new Scalar(traces == 0 ? 0 : (double) log.getTraceCount(occurrences.getVariants()) / traces);
 	}
 }

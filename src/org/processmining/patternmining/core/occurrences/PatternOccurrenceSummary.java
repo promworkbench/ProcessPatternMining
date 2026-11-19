@@ -60,7 +60,7 @@ public class PatternOccurrenceSummary {
 	}
 
 	/** The variants in which the pattern occurs. Must not be changed. */
-	BitSet getVariants() {
+	public BitSet getVariants() {
 		return variants;
 	}
 

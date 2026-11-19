@@ -74,7 +74,7 @@ public class GappedOccurrenceFinderTest {
 				new GappedOccurrenceFinder(10).find(set, log));
 		assertEquals(2, occurrences.getPatterns().get(0).getSupport());
 		assertEquals(3, occurrences.getPatterns().get(1).getSupport());
-		assertEquals(4, occurrences.getSupport());
+		assertEquals(4, log.getTraceCount(occurrences.getVariants()));
 	}
 
 	@Test

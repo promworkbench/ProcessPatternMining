@@ -53,6 +53,15 @@ public class PatternSetOccurrenceSummary {
 		return covered;
 	}
 
+	/** The variants in which at least one pattern occurs. */
+	public BitSet getVariants() {
+		BitSet variants = new BitSet();
+		for (PatternOccurrenceSummary pattern : patterns) {
+			variants.or(pattern.getVariants());
+		}
+		return variants;
+	}
+
 	/** The words of the collective language of the set that occur in the log. */
 	public Set<List<String>> getObservedLanguage() {
 		Set<List<String>> observed = new HashSet<>();
@@ -88,15 +97,6 @@ public class PatternSetOccurrenceSummary {
 			duplicateEvents = duplicates;
 		}
 		return duplicateEvents;
-	}
-
-	/** The number of traces in which at least one pattern occurs. */
-	public int getSupport() {
-		BitSet variants = new BitSet();
-		for (PatternOccurrenceSummary pattern : patterns) {
-			variants.or(pattern.getVariants());
-		}
-		return log.getTraceCount(variants);
 	}
 
 	@Override
