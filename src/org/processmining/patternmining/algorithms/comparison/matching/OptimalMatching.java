@@ -2,9 +2,6 @@ package org.processmining.patternmining.algorithms.comparison.matching;
 
 import java.util.Arrays;
 
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
-
 /**
  * Matches rows and columns one to one such that the summed similarity of the pairs is maximal: the assignment problem,
  * solved with the Hungarian algorithm in cubic time. If there are more rows than columns, some rows stay unmatched.

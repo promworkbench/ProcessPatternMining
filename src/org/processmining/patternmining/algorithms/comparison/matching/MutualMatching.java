@@ -1,8 +1,6 @@
 package org.processmining.patternmining.algorithms.comparison.matching;
 
 import org.processmining.patternmining.utils.MatrixUtils;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
 
 /** Matches a row and a column only if each is the other's {@link BestMatching best match}; one to one. */
 public class MutualMatching implements SimilarityBasedMatching {

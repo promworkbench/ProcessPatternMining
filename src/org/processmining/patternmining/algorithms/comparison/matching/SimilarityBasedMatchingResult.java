@@ -1,4 +1,4 @@
-package org.processmining.patternmining.algorithms.comparison;
+package org.processmining.patternmining.algorithms.comparison.matching;
 
 import java.util.Arrays;
 

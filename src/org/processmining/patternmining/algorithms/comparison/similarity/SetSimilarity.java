@@ -1,4 +1,4 @@
-package org.processmining.patternmining.algorithms.comparison;
+package org.processmining.patternmining.algorithms.comparison.similarity;
 
 import java.util.Set;
 

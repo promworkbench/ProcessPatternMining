@@ -1,8 +1,5 @@
-package org.processmining.patternmining.algorithms.comparison;
+package org.processmining.patternmining.algorithms.comparison.matching;
 
-import org.processmining.patternmining.algorithms.comparison.matching.BestMatching;
-import org.processmining.patternmining.algorithms.comparison.matching.MutualMatching;
-import org.processmining.patternmining.algorithms.comparison.matching.OptimalMatching;
 import org.processmining.patternmining.utils.MatrixUtils;
 
 /**

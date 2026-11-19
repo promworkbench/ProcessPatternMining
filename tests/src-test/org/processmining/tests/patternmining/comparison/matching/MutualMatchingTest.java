@@ -7,7 +7,7 @@ import java.util.Random;
 
 import org.junit.Test;
 import org.processmining.patternmining.utils.MatrixUtils;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
+import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatching;
 
 public class MutualMatchingTest {
 

@@ -1,9 +1,9 @@
-package org.processmining.patternmining.algorithms.comparison.patternsimilarity;
+package org.processmining.patternmining.algorithms.comparison.similarity.pattern;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
+import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarity;
 import org.processmining.patternmining.core.patterns.Pattern;
 
 /** The weighted average of other similarities. */

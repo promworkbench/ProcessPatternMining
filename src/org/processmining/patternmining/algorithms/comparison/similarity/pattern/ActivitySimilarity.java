@@ -1,7 +1,7 @@
-package org.processmining.patternmining.algorithms.comparison.patternsimilarity;
+package org.processmining.patternmining.algorithms.comparison.similarity.pattern;
 
-import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
-import org.processmining.patternmining.algorithms.comparison.SetSimilarity;
+import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarity;
+import org.processmining.patternmining.algorithms.comparison.similarity.SetSimilarity;
 import org.processmining.patternmining.core.patterns.Pattern;
 
 /** The similarity of the activities of the two patterns. */

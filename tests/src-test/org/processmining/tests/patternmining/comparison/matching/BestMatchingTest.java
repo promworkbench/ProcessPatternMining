@@ -3,7 +3,7 @@ package org.processmining.tests.patternmining.comparison.matching;
 import static org.junit.Assert.assertArrayEquals;
 
 import org.junit.Test;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
+import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatching;
 
 public class BestMatchingTest {
 

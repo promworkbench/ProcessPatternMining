@@ -1,14 +1,14 @@
-package org.processmining.patternmining.algorithms.comparison.patternsimilarity;
+package org.processmining.patternmining.algorithms.comparison.similarity.pattern;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import org.processmining.patternmining.utils.EditDistance;
 import org.processmining.patternmining.utils.MatrixUtils;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
-import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
-import org.processmining.patternmining.algorithms.comparison.patternsetsimilarity.MatchedSimilarity;
+import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatchingResult;
+import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarity;
+import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatching;
+import org.processmining.patternmining.algorithms.comparison.similarity.patternset.MatchedSimilarity;
 import org.processmining.patternmining.core.patterns.Pattern;
 
 /**

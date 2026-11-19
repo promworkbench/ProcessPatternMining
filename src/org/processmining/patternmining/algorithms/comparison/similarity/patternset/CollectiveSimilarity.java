@@ -1,12 +1,12 @@
-package org.processmining.patternmining.algorithms.comparison.patternsetsimilarity;
+package org.processmining.patternmining.algorithms.comparison.similarity.patternset;
 
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.processmining.patternmining.algorithms.comparison.PatternSetSimilarity;
-import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
+import org.processmining.patternmining.algorithms.comparison.similarity.PatternSetSimilarity;
+import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarity;
 import org.processmining.patternmining.algorithms.description.descriptors.set.AlphabetDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.LanguageDescriptor;
 import org.processmining.patternmining.core.patterns.Pattern;

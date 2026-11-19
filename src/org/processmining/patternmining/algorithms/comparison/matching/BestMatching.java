@@ -2,9 +2,6 @@ package org.processmining.patternmining.algorithms.comparison.matching;
 
 import java.util.Arrays;
 
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
-
 /** Matches every row with the column it is most alike, the earlier one on ties. Several rows may share a column. */
 public class BestMatching implements SimilarityBasedMatching {
 

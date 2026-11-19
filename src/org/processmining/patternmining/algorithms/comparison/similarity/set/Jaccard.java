@@ -1,8 +1,8 @@
-package org.processmining.patternmining.algorithms.comparison.setsimilarity;
+package org.processmining.patternmining.algorithms.comparison.similarity.set;
 
 import java.util.Set;
 
-import org.processmining.patternmining.algorithms.comparison.SetSimilarity;
+import org.processmining.patternmining.algorithms.comparison.similarity.SetSimilarity;
 import org.processmining.patternmining.utils.SetRelationUtils;
 
 /** The number of shared elements divided by the number of elements of the two sets together. */

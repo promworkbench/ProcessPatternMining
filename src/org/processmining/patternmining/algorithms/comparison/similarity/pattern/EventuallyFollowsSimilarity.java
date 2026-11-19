@@ -1,4 +1,4 @@
-package org.processmining.patternmining.algorithms.comparison.patternsimilarity;
+package org.processmining.patternmining.algorithms.comparison.similarity.pattern;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
-import org.processmining.patternmining.algorithms.comparison.SetSimilarity;
+import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarity;
+import org.processmining.patternmining.algorithms.comparison.similarity.SetSimilarity;
 import org.processmining.patternmining.core.patterns.Pattern;
 
 import java.util.Collections;

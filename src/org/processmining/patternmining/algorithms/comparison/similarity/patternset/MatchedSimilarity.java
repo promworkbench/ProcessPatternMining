@@ -1,11 +1,12 @@
-package org.processmining.patternmining.algorithms.comparison.patternsetsimilarity;
+package org.processmining.patternmining.algorithms.comparison.similarity.patternset;
 
+import org.processmining.patternmining.algorithms.comparison.similarity.set.Dice;
 import org.processmining.patternmining.utils.MatrixUtils;
 import org.processmining.patternmining.utils.SetRelationUtils;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
-import org.processmining.patternmining.algorithms.comparison.PatternSetSimilarity;
-import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
-import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
+import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatchingResult;
+import org.processmining.patternmining.algorithms.comparison.similarity.PatternSetSimilarity;
+import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarity;
+import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatching;
 import org.processmining.patternmining.core.patterns.PatternSet;
 
 /**
@@ -37,7 +38,7 @@ public class MatchedSimilarity implements PatternSetSimilarity {
 	 * The same for any matrix, such as the words of two languages, from its match in both directions: the summed
 	 * similarity of the pairs of both divided by the number of rows and columns. 1 if both are empty, 0 if one is.
 	 * <p>
-	 * The approximate version of {@link org.processmining.patternmining.algorithms.comparison.setsimilarity.Dice Dice}:
+	 * The approximate version of {@link Dice Dice}:
 	 * for two sets, with a similarity of 1 for equal elements and 0 for different ones, it is Dice.
 	 *
 	 * @param forward  the match of the rows with the columns

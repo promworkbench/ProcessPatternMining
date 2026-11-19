@@ -3,6 +3,9 @@ package org.processmining.patternmining.algorithms.comparison;
 import java.util.BitSet;
 
 import org.processmining.patternmining.algorithms.comparison.matching.MutualMatching;
+import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatching;
+import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatchingResult;
+import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarity;
 import org.processmining.patternmining.core.occurrences.PatternSetOccurrenceSummary;
 import org.processmining.patternmining.utils.MatrixUtils;
 
