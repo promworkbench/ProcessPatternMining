@@ -135,4 +135,13 @@ public class PetriNetLanguageTest {
 		assertEquals(PetriNetLanguage.MAX_LENGTH - PetriNetLanguage.MAX_LENGTH % 2, longest);
 		assertEquals(PetriNetLanguage.MAX_LENGTH / 2, language.size());
 	}
+
+	@Test(timeout = 10000)
+	public void tokensThatCannotBeTakenOutEndThePlayout() {
+		// a silent transition without input places fills p without bound, but b can take only so many tokens out
+		transition("a", from("start"), "p");
+		transition(null, from(), "p");
+		transition("b", from("p"), "end");
+		assertLanguage(language(), "a b");
+	}
 }

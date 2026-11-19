@@ -23,8 +23,10 @@ import org.processmining.patternmining.core.patterns.PetriNetPattern;
  * The language of a Petri net is the set of visible-label sequences of runs from the initial marking to a final
  * marking. Found by a breadth-first playout, so shorter sequences come first. Invisible transitions add no label; only
  * regular arcs (with their weights) are considered. Sequences longer than {@link #MAX_LENGTH} are left out, which
- * keeps the language finite for nets with loops. The net must not be able to create tokens without bound through
- * invisible transitions alone, as the playout would then not end.
+ * keeps the language finite for nets with loops. Markings with more tokens in a place than the visible transitions
+ * can still take out of it within that length are not followed, as no final marking is reachable from them. The net
+ * must not be able to create tokens without bound in a place that an invisible transition takes tokens from, as the
+ * playout would then not end.
  */
 public class PetriNetLanguage implements Language<PetriNetPattern> {
 
@@ -51,6 +53,18 @@ public class PetriNetLanguage implements Language<PetriNetPattern> {
 		Set<List<Integer>> finalMarkings = new HashSet<>();
 		for (Marking marking : net.getFinalMarkings()) {
 			finalMarkings.add(tokens(marking, places));
+		}
+		// per place: the most tokens in a final marking, and the most that one visible transition takes out of it
+		int[] kept = new int[places.size()];
+		int[] taken = new int[places.size()];
+		for (int p = 0; p < places.size(); p++) {
+			for (List<Integer> marking : finalMarkings) {
+				kept[p] = Math.max(kept[p], marking.get(p));
+			}
+			for (int t = 0; t < transitions.size() && taken[p] >= 0; t++) {
+				// no limit for a place that an invisible transition takes tokens from
+				taken[p] = consumed[t][p] > 0 && transitions.get(t).isInvisible() ? -1 : Math.max(taken[p], consumed[t][p]);
+			}
 		}
 
 		Set<List<String>> language = new LinkedHashSet<>();
@@ -81,6 +95,9 @@ public class PetriNetLanguage implements Language<PetriNetPattern> {
 					nextTrace = new ArrayList<>(trace);
 					nextTrace.add(transition.getLabel());
 				}
+				if (!canEmpty(next, kept, taken, MAX_LENGTH - nextTrace.size())) {
+					continue;
+				}
 				Map.Entry<List<Integer>, List<String>> nextState = new SimpleImmutableEntry<>(next, nextTrace);
 				if (seen.add(nextState)) {
 					todo.add(nextState);
@@ -96,6 +113,16 @@ public class PetriNetLanguage implements Language<PetriNetPattern> {
 			tokens.add(marking.occurrences(place));
 		}
 		return tokens;
+	}
+
+	/** Whether so many visible transitions can still bring every place down to its tokens in a final marking. */
+	private static boolean canEmpty(List<Integer> marking, int[] kept, int[] taken, int left) {
+		for (int p = 0; p < kept.length; p++) {
+			if (taken[p] >= 0 && marking.get(p) > kept[p] + left * taken[p]) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static boolean enabled(List<Integer> marking, int[] consumed) {
