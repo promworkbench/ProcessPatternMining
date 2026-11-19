@@ -189,7 +189,7 @@ public class GappedOccurrenceFinderTest {
 		PatternSetOccurrenceSummary occurrences = new PatternSetOccurrenceSummary(set, log,
 				new GappedOccurrenceFinder(10).find(set, log));
 		assertEquals(0.4, occurrences.getPatterns().get(0).getCoverage(), 1e-9);
-		assertEquals(0.6, occurrences.getCoverage(), 1e-9);
+		assertEquals(0.6, log.getEventFraction(occurrences.getCoveredEvents()), 1e-9);
 	}
 
 	@Test
@@ -199,7 +199,6 @@ public class GappedOccurrenceFinderTest {
 		PatternSetOccurrenceSummary occurrences = new PatternSetOccurrenceSummary(set, log,
 				new GappedOccurrenceFinder(10).find(set, log));
 		// only the b of the two traces a b c is covered twice
-		assertEquals(2.0 / 9, occurrences.getDuplicateCoverage(), 1e-9);
 		assertEquals(2.0 / 9, occurrences.getDuplicateCoverage(0), 1e-9);
 		assertEquals(2.0 / 9, occurrences.getDuplicateCoverage(1), 1e-9);
 		assertEquals(0, occurrences.getDuplicateCoverage(2), 1e-9);
@@ -216,6 +215,5 @@ public class GappedOccurrenceFinderTest {
 		assertEquals(0, occurrences.getPatterns().get(3).getPrecision(), 1e-9);
 		// the two equal patterns cover the same events: a and b of the two traces a b c
 		assertEquals(4.0 / 9, occurrences.getDuplicateCoverage(0), 1e-9);
-		assertEquals(4.0 / 9, occurrences.getDuplicateCoverage(), 1e-9);
 	}
 }

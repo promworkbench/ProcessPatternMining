@@ -8,6 +8,7 @@ import org.junit.Test;
 import org.processmining.patternmining.algorithms.description.PatternOrdering;
 import org.processmining.patternmining.algorithms.description.PatternSetDescriber;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageCurveDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
 import org.processmining.patternmining.core.descriptors.CumulativeCurve;
 import org.processmining.patternmining.core.descriptors.PatternSetDescription;
 import org.processmining.patternmining.core.occurrences.PatternSetOccurrenceSummary;
@@ -26,7 +27,7 @@ public class CoverageCurveDescriptorTest {
 			assertEquals(coverage[i - 1], curve.getValue(i), 1e-9);
 		}
 		assertEquals(2, curve.getPattern(1));
-		assertEquals(occurrences.getCoverage(), curve.getValue(curve.size()), 1e-9);
+		assertEquals(new CoverageDescriptor(1).describe(occurrences).getValue(), curve.getValue(curve.size()), 1e-9);
 	}
 
 	@Test

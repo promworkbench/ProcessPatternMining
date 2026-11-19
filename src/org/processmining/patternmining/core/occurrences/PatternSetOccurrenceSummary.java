@@ -44,11 +44,6 @@ public class PatternSetOccurrenceSummary {
 		return patterns;
 	}
 
-	/** The fraction of all events in the log that are part of an occurrence of at least one pattern. */
-	public double getCoverage() {
-		return log.getEventFraction(getCoveredEvents());
-	}
-
 	/** The events that are part of an occurrence of at least one pattern, by their number in the log. */
 	public BitSet getCoveredEvents() {
 		BitSet covered = new BitSet();
@@ -58,27 +53,6 @@ public class PatternSetOccurrenceSummary {
 		return covered;
 	}
 
-	/**
-	 * The fraction of all events in the log that are part of occurrences of at least {@code k} patterns: the coverage
-	 * for 1, the duplicate coverage for 2.
-	 */
-	public double getCoverage(int k) {
-		// atLeast[j]: the events covered by more than j of the patterns seen so far
-		BitSet[] atLeast = new BitSet[k];
-		for (int j = 0; j < k; j++) {
-			atLeast[j] = new BitSet();
-		}
-		for (PatternOccurrenceSummary pattern : patterns) {
-			for (int j = k - 1; j > 0; j--) {
-				BitSet again = (BitSet) pattern.getCoveredEvents().clone();
-				again.and(atLeast[j - 1]);
-				atLeast[j].or(again);
-			}
-			atLeast[0].or(pattern.getCoveredEvents());
-		}
-		return log.getEventFraction(atLeast[k - 1]);
-	}
-
 	/** The words of the collective language of the set that occur in the log. */
 	public Set<List<String>> getObservedLanguage() {
 		Set<List<String>> observed = new HashSet<>();
@@ -86,11 +60,6 @@ public class PatternSetOccurrenceSummary {
 			observed.addAll(pattern.getObservedLanguage());
 		}
 		return observed;
-	}
-
-	/** The fraction of all events in the log that are part of occurrences of at least two patterns. */
-	public double getDuplicateCoverage() {
-		return log.getEventFraction(getDuplicateEvents());
 	}
 
 	/**
