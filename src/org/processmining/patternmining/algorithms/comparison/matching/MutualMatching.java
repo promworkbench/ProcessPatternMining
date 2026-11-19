@@ -11,8 +11,19 @@ public class MutualMatching implements SimilarityBasedMatching {
 
 	@Override
 	public SimilarityBasedMatchingResult match(double[][] similarity) {
-		int[] match = best.match(similarity).getColumns();
-		int[] back = best.match(MatrixUtils.transpose(similarity)).getColumns();
+		return of(similarity, best.match(similarity), best.match(MatrixUtils.transpose(similarity)));
+	}
+
+	/**
+	 * The same, from the best matches that are already known, so that they are not computed again.
+	 *
+	 * @param best     the best match of the rows with the columns
+	 * @param bestBack the best match of the columns with the rows, on the transposed matrix
+	 */
+	public static SimilarityBasedMatchingResult of(double[][] similarity, SimilarityBasedMatchingResult best,
+			SimilarityBasedMatchingResult bestBack) { // TODO: Probably does not need the similarity matrix
+		int[] match = best.getColumns();
+		int[] back = bestBack.getColumns();
 		for (int i = 0; i < match.length; i++) {
 			if (match[i] >= 0 && back[match[i]] != i) {
 				match[i] = -1;

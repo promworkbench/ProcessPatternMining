@@ -1,10 +1,12 @@
 package org.processmining.patternmining.algorithms.comparison;
 
+import java.util.Arrays;
+
 /**
  * What a {@link SimilarityBasedMatching} found: for each row of the similarity matrix, the column it is matched with and
  * how alike the two are. The matrix itself is not kept.
  */
-public class SimilarityBasedMatchingResult {
+public class SimilarityBasedMatchingResult { // TODO: Should it contain Result in the name
 
 	private final int[] columns; // contains the matching column for each row
 	private final double[] similarities; // contains the similarity to the matching column for each row
@@ -14,6 +16,7 @@ public class SimilarityBasedMatchingResult {
 	 * @param columns    for each row, the column it is matched with, or -1 if it stays unmatched
 	 */
 	public SimilarityBasedMatchingResult(double[][] similarity, int[] columns) {
+		// TODO: Does it need the entire similarity matrix?
 		this.columns = columns.clone();
 		similarities = new double[columns.length];
 		for (int i = 0; i < columns.length; i++) {
@@ -56,6 +59,25 @@ public class SimilarityBasedMatchingResult {
 	/** The fraction of the rows that are matched; 1 if there are no rows. */
 	public double getMatchedFraction() {
 		return columns.length == 0 ? 1 : (double) getMatchedCount() / columns.length;
+	}
+
+	/**
+	 * The same pairs from the side of the columns: for each column, the row it is matched with. Only for matchings that
+	 * are one to one, such as the mutual and the optimal one.
+	 *
+	 * @param columnCount the number of columns of the matrix that was matched
+	 */
+	public SimilarityBasedMatchingResult inverse(int columnCount) {
+		int[] rows = new int[columnCount];
+		double[] rowSimilarities = new double[columnCount];
+		Arrays.fill(rows, -1);
+		for (int i = 0; i < columns.length; i++) {
+			if (columns[i] >= 0) {
+				rows[columns[i]] = i;
+				rowSimilarities[columns[i]] = similarities[i];
+			}
+		}
+		return new SimilarityBasedMatchingResult(rows, rowSimilarities);
 	}
 
 	/** The same match, without the pairs that are less alike than the threshold. */
