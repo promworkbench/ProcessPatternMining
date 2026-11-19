@@ -3,7 +3,7 @@ package org.processmining.patternmining.algorithms.comparison.patternsimilarity;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.processmining.patternmining.algorithms.comparison.EditDistance;
+import org.processmining.patternmining.utils.EditDistance;
 import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
 import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
 import org.processmining.patternmining.algorithms.comparison.patternsetsimilarity.MatchedSimilarity;
