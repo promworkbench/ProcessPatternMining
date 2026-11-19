@@ -1,6 +1,7 @@
 package org.processmining.patternmining.algorithms.comparison.patternsetsimilarity;
 
 import org.processmining.patternmining.utils.MatrixUtils;
+import org.processmining.patternmining.utils.SetRelationUtils;
 import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
 import org.processmining.patternmining.algorithms.comparison.PatternSetSimilarity;
 import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
@@ -55,8 +56,9 @@ public class MatchedSimilarity implements PatternSetSimilarity {
 	 * One direction only: the similarity of each row and its match, 0 if it has none, averaged over the rows; 1 if there
 	 * are no rows. Not symmetric.
 	 * <p>
-	 * The approximate version of inclusion: for two sets, with a similarity of 1 for equal elements and 0 for different
-	 * ones, it is the fraction of the elements of the first set that are also in the second.
+	 * The approximate version of {@link SetRelationUtils#inclusion inclusion}: for two sets, with a similarity of 1 for
+	 * equal elements and 0 for different ones, it is the fraction of the elements of the first set that are also in the
+	 * second.
 	 */
 	public static double mean(SimilarityBasedMatchingResult match) {
 		return match.size() == 0 ? 1 : sum(match) / match.size();
