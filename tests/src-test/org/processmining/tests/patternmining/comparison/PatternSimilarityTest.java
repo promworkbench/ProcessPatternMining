@@ -7,6 +7,8 @@ import java.util.Arrays;
 import org.junit.Test;
 import org.processmining.patternmining.algorithms.comparison.similarity.pattern.ActivitySimilarity;
 import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatching;
+import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatchingResult;
+import org.processmining.patternmining.algorithms.comparison.similarity.patternset.MatchedSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.set.Dice;
 import org.processmining.patternmining.algorithms.comparison.similarity.pattern.EventuallyFollowsSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.set.Jaccard;
@@ -18,6 +20,7 @@ import org.processmining.patternmining.core.patterns.EpisodePattern;
 import org.processmining.patternmining.core.patterns.Pattern;
 import org.processmining.patternmining.core.patterns.PatternSet;
 import org.processmining.patternmining.core.patterns.SequencePattern;
+import org.processmining.patternmining.utils.MatrixUtils;
 
 public class PatternSimilarityTest {
 
@@ -128,4 +131,18 @@ public class PatternSimilarityTest {
 		assertEquals(1, best.similarity(one, split), 1e-9);
 	}
 
+	@Test
+	public void matchedSimilarityFromTheMatchesOfBothSides() {
+		// rows: 1, 0.6 and 0 with their best column; columns: 0 and 1 with their best row
+		double[][] similarity = { { 0, 1 }, { 0, 0.6 }, { 0, 0 } };
+		SimilarityBasedMatchingResult forward = SimilarityBasedMatching.best().match(similarity);
+		SimilarityBasedMatchingResult backward = SimilarityBasedMatching.best().match(MatrixUtils.transpose(similarity));
+		assertEquals(1.6 / 3, MatchedSimilarity.mean(forward), 1e-9);
+		assertEquals(0.5, MatchedSimilarity.mean(backward), 1e-9);
+		// all five patterns and their matches, the same from both sides
+		assertEquals(2.6 / 5, MatchedSimilarity.similarity(forward, backward), 1e-9);
+		assertEquals(2.6 / 5, MatchedSimilarity.similarity(backward, forward), 1e-9);
+		// without rows nothing is missing
+		assertEquals(1, MatchedSimilarity.mean(SimilarityBasedMatching.best().match(new double[0][])), 1e-9);
+	}
 }

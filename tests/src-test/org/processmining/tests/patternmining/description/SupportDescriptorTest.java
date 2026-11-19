@@ -1,7 +1,7 @@
 package org.processmining.tests.patternmining.description;
 
 import static org.junit.Assert.assertEquals;
-import static org.processmining.tests.patternmining.description.Fixtures.on;
+import static org.processmining.tests.patternmining.Fixtures.on;
 
 import org.junit.Test;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.SupportDescriptor;

@@ -2,8 +2,8 @@ package org.processmining.tests.patternmining.description;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.processmining.tests.patternmining.description.Fixtures.LOG;
-import static org.processmining.tests.patternmining.description.Fixtures.on;
+import static org.processmining.tests.patternmining.Fixtures.LOG;
+import static org.processmining.tests.patternmining.Fixtures.on;
 
 import java.util.BitSet;
 import java.util.Random;

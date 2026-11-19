@@ -28,3 +28,6 @@ out/
 # OS
 .DS_Store
 Thumbs.db
+
+# Compiled evaluation pipelines (see evaluation/run.ps1)
+/evaluation/build/
