@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.processmining.patternmining.utils.EditDistance;
+import org.processmining.patternmining.utils.MatrixUtils;
+import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
 import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
 import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
 import org.processmining.patternmining.algorithms.comparison.patternsetsimilarity.MatchedSimilarity;
@@ -11,8 +13,9 @@ import org.processmining.patternmining.core.patterns.Pattern;
 
 /**
  * Matches the words of the two languages one to one such that the matched words are as alike as possible, by
- * {@link EditDistance#similarity}, and returns {@link MatchedSimilarity#similarity(double[][], SimilarityBasedMatching)}. Words that stay unmatched therefore
- * lower the similarity.
+ * {@link EditDistance#similarity}, and returns
+ * {@link MatchedSimilarity#similarity(SimilarityBasedMatchingResult, SimilarityBasedMatchingResult)}. Words that stay
+ * unmatched therefore lower the similarity.
  */
 public class LanguageSimilarity implements PatternSimilarity {
 
@@ -31,6 +34,7 @@ public class LanguageSimilarity implements PatternSimilarity {
 				similarities[i][j] = EditDistance.similarity(rows.get(i), columns.get(j));
 			}
 		}
-		return MatchedSimilarity.similarity(similarities, MATCHING);
+		return MatchedSimilarity.similarity(MATCHING.match(similarities),
+				MATCHING.match(MatrixUtils.transpose(similarities)));
 	}
 }

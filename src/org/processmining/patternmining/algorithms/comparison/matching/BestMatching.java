@@ -2,13 +2,14 @@ package org.processmining.patternmining.algorithms.comparison.matching;
 
 import java.util.Arrays;
 
+import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
 import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
 
 /** Matches every row with the column it is most alike, the earlier one on ties. Several rows may share a column. */
 public class BestMatching implements SimilarityBasedMatching {
 
 	@Override
-	public int[] match(double[][] similarity) {
+	public SimilarityBasedMatchingResult match(double[][] similarity) {
 		int[] match = new int[similarity.length];
 		for (int i = 0; i < match.length; i++) {
 			if (similarity[i].length == 0) {
@@ -21,6 +22,6 @@ public class BestMatching implements SimilarityBasedMatching {
 				}
 			}
 		}
-		return match;
+		return new SimilarityBasedMatchingResult(similarity, match);
 	}
 }

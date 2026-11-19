@@ -17,20 +17,20 @@ public class OptimalMatchingTest {
 	public void givesTheHighestSumNotEveryRowItsBest() {
 		// row 0 and row 1 both like column 1 best; 0.9 + 0.8 + 0.8 beats 1 + 0.7 + 0.8
 		assertArrayEquals(new int[] { 1, 0, 2 },
-				optimal.match(new double[][] { { 0.6, 0.9, 0.7 }, { 0.8, 1, 0.5 }, { 0.7, 0.8, 0.8 } }));
+				optimal.match(new double[][] { { 0.6, 0.9, 0.7 }, { 0.8, 1, 0.5 }, { 0.7, 0.8, 0.8 } }).getColumns());
 	}
 
 	@Test
 	public void theFewerSideIsMatchedCompletely() {
-		assertArrayEquals(new int[] { 2 }, optimal.match(new double[][] { { 0.5, 0.6, 0.9 } }));
+		assertArrayEquals(new int[] { 2 }, optimal.match(new double[][] { { 0.5, 0.6, 0.9 } }).getColumns());
 		// more rows than columns: the others stay unmatched
-		assertArrayEquals(new int[] { -1, -1, 0 }, optimal.match(new double[][] { { 0.5 }, { 0.6 }, { 0.9 } }));
+		assertArrayEquals(new int[] { -1, -1, 0 }, optimal.match(new double[][] { { 0.5 }, { 0.6 }, { 0.9 } }).getColumns());
 	}
 
 	@Test
 	public void nothingToMatch() {
-		assertArrayEquals(new int[] { -1, -1 }, optimal.match(new double[2][0]));
-		assertArrayEquals(new int[0], optimal.match(new double[0][0]));
+		assertArrayEquals(new int[] { -1, -1 }, optimal.match(new double[2][0]).getColumns());
+		assertArrayEquals(new int[0], optimal.match(new double[0][0]).getColumns());
 	}
 
 	@Test
@@ -44,7 +44,7 @@ public class OptimalMatchingTest {
 					row[j] = random.nextInt(10) / 10.0;
 				}
 			}
-			int[] match = optimal.match(similarity);
+			int[] match = optimal.match(similarity).getColumns();
 			double sum = 0;
 			for (int i = 0; i < rows; i++) {
 				if (match[i] >= 0) {
@@ -61,7 +61,7 @@ public class OptimalMatchingTest {
 	@Test
 	public void atLeastDropsThePairsBelowTheThreshold() {
 		double[][] similarity = { { 0.6, 0.9, 0.7 }, { 0.8, 1, 0.5 }, { 0.7, 0.8, 0.8 } };
-		assertArrayEquals(new int[] { 1, -1, -1 }, optimal.atLeast(0.85).match(similarity));
+		assertArrayEquals(new int[] { 1, -1, -1 }, optimal.match(similarity).atLeast(0.85).getColumns());
 	}
 
 	/** The highest sum of a one-to-one matching of the rows from the given one on, found by trying all. */

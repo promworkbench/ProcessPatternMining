@@ -2,6 +2,7 @@ package org.processmining.patternmining.algorithms.comparison.matching;
 
 import java.util.Arrays;
 
+import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
 import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
 
 /**
@@ -11,7 +12,7 @@ import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatc
 public class OptimalMatching implements SimilarityBasedMatching {
 
 	@Override
-	public int[] match(double[][] similarity) {
+	public SimilarityBasedMatchingResult match(double[][] similarity) {
 		int rows = similarity.length;
 		int columns = rows == 0 ? 0 : similarity[0].length;
 		// the fewer ones are the rows of the assignment, which looks for the lowest cost
@@ -32,7 +33,7 @@ public class OptimalMatching implements SimilarityBasedMatching {
 				match[i] = cheapest[i];
 			}
 		}
-		return match;
+		return new SimilarityBasedMatchingResult(similarity, match);
 	}
 
 	/**

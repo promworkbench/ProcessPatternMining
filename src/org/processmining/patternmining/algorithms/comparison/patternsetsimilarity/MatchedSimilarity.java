@@ -1,6 +1,7 @@
 package org.processmining.patternmining.algorithms.comparison.patternsetsimilarity;
 
 import org.processmining.patternmining.utils.MatrixUtils;
+import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatchingResult;
 import org.processmining.patternmining.algorithms.comparison.PatternSetSimilarity;
 import org.processmining.patternmining.algorithms.comparison.PatternSimilarity;
 import org.processmining.patternmining.algorithms.comparison.SimilarityBasedMatching;
@@ -27,38 +28,44 @@ public class MatchedSimilarity implements PatternSetSimilarity {
 		if (a.size() == 0 || b.size() == 0) {
 			return a.size() == b.size() ? 1 : 0;
 		}
-		return similarity(similarity.pairwise(a.getPatterns(), b.getPatterns()));
+		double[][] similarities = similarity.pairwise(a.getPatterns(), b.getPatterns());
+		return similarity(matching.match(similarities), matching.match(MatrixUtils.transpose(similarities)));
 	}
 
-	/** The same, for similarities that are already computed: a row for each pattern of a, a column for each of b. */
-	public double similarity(double[][] similarities) {
-		return similarity(similarities, matching);
-	}
-
-	// TODO: replace this static method. LanguageSimilarity uses it on a matrix of words, which are not patterns, and
-	//  ComparePatternSets and FrameworkTest use it on matrices they already computed. Find a better home for it, e.g.
-	//  the instance method above, with the matching given to the constructor.
 	/**
-	 * The same for any matrix and matching, such as the words of two languages; a matrix without rows counts as two empty
-	 * sides.
+	 * The same for any matrix, such as the words of two languages, from its match in both directions: the summed
+	 * similarity of the pairs of both divided by the number of rows and columns. 1 if both are empty, 0 if one is.
+	 * <p>
+	 * The approximate version of {@link org.processmining.patternmining.algorithms.comparison.setsimilarity.Dice Dice}:
+	 * for two sets, with a similarity of 1 for equal elements and 0 for different ones, it is Dice.
+	 *
+	 * @param forward  the match of the rows with the columns
+	 * @param backward the match of the columns with the rows, on the transposed matrix
 	 */
-	public static double similarity(double[][] similarities, SimilarityBasedMatching matching) {
-		int rows = similarities.length;
-		int columns = rows == 0 ? 0 : similarities[0].length;
+	public static double similarity(SimilarityBasedMatchingResult forward, SimilarityBasedMatchingResult backward) {
+		int rows = forward.size();
+		int columns = backward.size();
 		if (rows == 0 || columns == 0) {
 			return rows == columns ? 1 : 0;
 		}
-		double[][] transposed = MatrixUtils.transpose(similarities);
-		return (sum(similarities, matching.match(similarities)) + sum(transposed, matching.match(transposed)))
-				/ (rows + columns);
+		return (sum(forward) + sum(backward)) / (rows + columns);
 	}
 
-	private static double sum(double[][] similarities, int[] match) {
+	/**
+	 * One direction only: the similarity of each row and its match, 0 if it has none, averaged over the rows; 1 if there
+	 * are no rows. Not symmetric.
+	 * <p>
+	 * The approximate version of inclusion: for two sets, with a similarity of 1 for equal elements and 0 for different
+	 * ones, it is the fraction of the elements of the first set that are also in the second.
+	 */
+	public static double mean(SimilarityBasedMatchingResult match) {
+		return match.size() == 0 ? 1 : sum(match) / match.size();
+	}
+
+	private static double sum(SimilarityBasedMatchingResult match) {
 		double sum = 0;
-		for (int i = 0; i < match.length; i++) {
-			if (match[i] >= 0) {
-				sum += similarities[i][match[i]];
-			}
+		for (int i = 0; i < match.size(); i++) {
+			sum += match.getSimilarity(i);
 		}
 		return sum;
 	}

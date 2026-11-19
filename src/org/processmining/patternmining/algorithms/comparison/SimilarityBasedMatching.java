@@ -11,21 +11,8 @@ import org.processmining.patternmining.utils.MatrixUtils;
  */
 public interface SimilarityBasedMatching {
 
-	/** For each row, the column it is matched with, or -1 if it stays unmatched. */
-	int[] match(double[][] similarity);
-
-	/** The same matching, without the pairs that are less alike than the threshold. */
-	default SimilarityBasedMatching atLeast(double threshold) {
-		return similarity -> {
-			int[] match = match(similarity);
-			for (int i = 0; i < match.length; i++) {
-				if (match[i] >= 0 && similarity[i][match[i]] < threshold) {
-					match[i] = -1;
-				}
-			}
-			return match;
-		};
-	}
+	/** For each row, the column it is matched with, if any. */
+	SimilarityBasedMatchingResult match(double[][] similarity);
 
 	static SimilarityBasedMatching best() {
 		return new BestMatching();
