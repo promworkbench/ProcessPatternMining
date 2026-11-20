@@ -31,8 +31,9 @@ import org.processmining.patternmining.core.patterns.PatternSet;
 
 /**
  * Development launcher: starts ProM like {@code org.processmining.contexts.uitopia.UI} and adds the files given as
- * program arguments to the workspace: zips as pattern sets, anything else as an event log. With a log, it runs the
- * analysis of the last pattern set on the last log and opens the result; without one, it opens the last pattern set.
+ * program arguments to the workspace: zips as pattern sets, anything else as an event log. With a log and two or more
+ * sets, it compares the first two sets on the last log; with a log and one set, it analyzes that set on the last log.
+ * Either way it opens the result. Without a log, it opens the last pattern set.
  */
 public class PatternSetDevLauncher {
 
@@ -54,19 +55,21 @@ public class PatternSetDevLauncher {
 		context.startup();
 
 		UIPluginContext pluginContext = context.getMainPluginContext();
-		PatternSet set = null;
+		List<PatternSet> sets = new ArrayList<>();
 		XLog log = null;
 		for (String arg : args) {
 			if (arg.toLowerCase().endsWith(".zip")) {
-				set = load(new File(arg), pluginContext);
+				sets.add(load(new File(arg), pluginContext));
 			} else {
 				log = loadLog(new File(arg), pluginContext);
 			}
 		}
-		if (set != null && log != null) {
-			analyze(set, log, context, controller);
-		} else if (set != null) {
-			Resource resource = resource(set, context);
+		if (sets.size() > 1 && log != null) {
+			run("Compare Pattern Sets on Event Log", context, controller, sets.get(0), sets.get(1), log);
+		} else if (!sets.isEmpty() && log != null) {
+			run("Analyze Pattern Set on Event Log", context, controller, sets.get(0), log);
+		} else if (!sets.isEmpty()) {
+			Resource resource = resource(sets.get(sets.size() - 1), context);
 			SwingUtilities.invokeLater(() -> controller.getMainView().showViewsView(resource));
 		}
 		return null;
@@ -92,18 +95,19 @@ public class PatternSetDevLauncher {
 		return log;
 	}
 
-	/** Starts the analysis as the action view does, so that its result is opened. */
-	private static void analyze(PatternSet set, XLog log, UIContext context, UITopiaController controller)
+	/** Starts the plugin on the objects as the action view does, so that its result is opened. */
+	private static void run(String plugin, UIContext context, UITopiaController controller, Object... objects)
 			throws Exception {
 		Action analysis = null;
 		for (Action action : context.getActionManager().getActions()) {
-			if (action.getName().equals("Analyze Pattern Set on Event Log")) {
+			if (action.getName().equals(plugin)) {
 				analysis = action;
 			}
 		}
 		List<Collection<? extends Resource>> parameters = new ArrayList<>();
-		parameters.add(Collections.singleton(resource(set, context)));
-		parameters.add(Collections.singleton(resource(log, context)));
+		for (Object object : objects) {
+			parameters.add(Collections.singleton(resource(object, context)));
+		}
 		// the listener of the action view is not public
 		Class<?> type = Class.forName("org.deckfour.uitopia.ui.actions.DefaultTaskListener");
 		Constructor<?> constructor = type.getConstructor(ActionsView.class);

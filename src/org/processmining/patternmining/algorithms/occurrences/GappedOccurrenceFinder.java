@@ -24,6 +24,8 @@ import org.processmining.patternmining.core.patterns.Pattern;
  */
 public class GappedOccurrenceFinder implements OccurrenceFinder {
 
+	public static final int DEFAULT_MAX_SPAN = 10;
+
 	private final int maxSpan;
 
 	/**

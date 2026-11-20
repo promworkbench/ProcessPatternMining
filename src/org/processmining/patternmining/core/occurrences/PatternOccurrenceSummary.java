@@ -59,6 +59,12 @@ public class PatternOccurrenceSummary {
 		return log.getTraceCount(variants);
 	}
 
+	/** The fraction of the traces of the log in which the pattern occurs at least once; 0 if the log has none. */
+	public double getSupportFraction() {
+		int traces = log.getTraceCount();
+		return traces == 0 ? 0 : (double) getSupport() / traces;
+	}
+
 	/** The variants in which the pattern occurs. Must not be changed. */
 	public BitSet getVariants() {
 		return variants;

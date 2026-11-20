@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.deckfour.xes.classification.XEventClassifier;
+import org.deckfour.xes.classification.XEventNameClassifier;
 import org.deckfour.xes.model.XEvent;
 import org.deckfour.xes.model.XLog;
 import org.deckfour.xes.model.XTrace;
@@ -69,6 +70,11 @@ public final class ActivityLog {
 		}
 		traceCount = allTraces;
 		eventCount = allEvents;
+	}
+
+	/** The log with each event named by its event name ({@code concept:name}). */
+	public static ActivityLog of(XLog log) {
+		return of(log, new XEventNameClassifier());
 	}
 
 	/** The log with each event named by the classifier. */

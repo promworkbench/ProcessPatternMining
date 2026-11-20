@@ -70,8 +70,7 @@ public class GappedOccurrenceFinderTest {
 	public void setOccursInATraceIfAnyOfItsPatternsDoes() {
 		PatternSet set = new PatternSet("set", Arrays.asList(sequence("a b"), sequence("b c")));
 		ActivityLog log = log("a b", "a b c", "b c", "b c", "c b");
-		PatternSetOccurrenceSummary occurrences = new PatternSetOccurrenceSummary(set, log,
-				new GappedOccurrenceFinder(10).find(set, log));
+		PatternSetOccurrenceSummary occurrences = new GappedOccurrenceFinder(10).find(set, log);
 		assertEquals(2, occurrences.getPatterns().get(0).getSupport());
 		assertEquals(3, occurrences.getPatterns().get(1).getSupport());
 		assertEquals(4, log.getTraceCount(occurrences.getVariants()));
@@ -171,7 +170,7 @@ public class GappedOccurrenceFinderTest {
 	@Test
 	public void wholeSetIsAnsweredInItsOrder() {
 		PatternSet set = new PatternSet("set", Arrays.asList(sequence("a b"), sequence("b a"), sequence("c")));
-		List<PatternOccurrenceSummary> all = new GappedOccurrenceFinder(10).find(set, log("a b", "c"));
+		List<PatternOccurrenceSummary> all = new GappedOccurrenceFinder(10).find(set, log("a b", "c")).getPatterns();
 		assertEquals(3, all.size());
 		for (int i = 0; i < 3; i++) {
 			assertEquals(set.getPatterns().get(i), all.get(i).getPattern());
@@ -186,8 +185,7 @@ public class GappedOccurrenceFinderTest {
 	public void setCoversAnEventIfAnyOfItsPatternsDoes() {
 		PatternSet set = new PatternSet("set", Arrays.asList(sequence("a b"), sequence("b c")));
 		ActivityLog log = log("a b c x", "a b c x", "x x");
-		PatternSetOccurrenceSummary occurrences = new PatternSetOccurrenceSummary(set, log,
-				new GappedOccurrenceFinder(10).find(set, log));
+		PatternSetOccurrenceSummary occurrences = new GappedOccurrenceFinder(10).find(set, log);
 		assertEquals(0.4, occurrences.getPatterns().get(0).getCoverage(), 1e-9);
 		assertEquals(0.6, log.getEventFraction(occurrences.getCoveredEvents()), 1e-9);
 	}
@@ -196,8 +194,7 @@ public class GappedOccurrenceFinderTest {
 	public void duplicateCoverageCountsEventsCoveredByAtLeastTwoPatterns() {
 		PatternSet set = new PatternSet("set", Arrays.asList(sequence("a b"), sequence("b c"), sequence("x y")));
 		ActivityLog log = log("a b c", "a b c", "b c d");
-		PatternSetOccurrenceSummary occurrences = new PatternSetOccurrenceSummary(set, log,
-				new GappedOccurrenceFinder(10).find(set, log));
+		PatternSetOccurrenceSummary occurrences = new GappedOccurrenceFinder(10).find(set, log);
 		// only the b of the two traces a b c is covered twice
 		assertEquals(2.0 / 9, occurrences.getDuplicateCoverage(0), 1e-9);
 		assertEquals(2.0 / 9, occurrences.getDuplicateCoverage(1), 1e-9);
@@ -209,8 +206,7 @@ public class GappedOccurrenceFinderTest {
 		PatternSet set = new PatternSet("set",
 				Arrays.asList(sequence("a b"), sequence("a b"), sequence("b c"), sequence("x y")));
 		ActivityLog log = log("a b c", "a b c", "b c d");
-		PatternSetOccurrenceSummary occurrences = new PatternSetOccurrenceSummary(set, log,
-				new GappedOccurrenceFinder(10).find(set, log));
+		PatternSetOccurrenceSummary occurrences = new GappedOccurrenceFinder(10).find(set, log);
 		assertEquals(1, occurrences.getPatterns().get(0).getPrecision(), 1e-9);
 		assertEquals(0, occurrences.getPatterns().get(3).getPrecision(), 1e-9);
 		// the two equal patterns cover the same events: a and b of the two traces a b c

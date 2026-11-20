@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 
 import org.processmining.patternmining.core.log.ActivityLog;
 import org.processmining.patternmining.core.patterns.PatternSet;
@@ -40,8 +41,16 @@ public class PatternSetOccurrenceSummary {
 	}
 
 	/** The summary of each pattern, in the order of the set. */
-	public List<PatternOccurrenceSummary> getPatterns() {
+	public List<PatternOccurrenceSummary> getPatterns() { // TODO: Rename to getPatternOccurrenceSummaries()?
 		return patterns;
+	}
+
+	/**
+	 * The value of each pattern, in the order of the set, such as
+	 * {@code values(PatternOccurrenceSummary::getCoverage)}.
+	 */
+	public double[] values(ToDoubleFunction<PatternOccurrenceSummary> value) {
+		return patterns.stream().mapToDouble(value).toArray();
 	}
 
 	/** The events that are part of an occurrence of at least one pattern, by their number in the log. */

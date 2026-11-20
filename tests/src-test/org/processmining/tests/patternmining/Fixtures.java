@@ -32,6 +32,6 @@ public final class Fixtures {
 			patterns.add(new SequencePattern(sequence, word(sequence)));
 		}
 		PatternSet set = new PatternSet("set", patterns);
-		return new PatternSetOccurrenceSummary(set, LOG, new GappedOccurrenceFinder(10).find(set, LOG));
+		return new GappedOccurrenceFinder(10).find(set, LOG);
 	}
 }

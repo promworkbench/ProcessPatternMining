@@ -21,7 +21,10 @@ import org.processmining.framework.plugin.PluginContext;
 import org.processmining.framework.plugin.annotations.Plugin;
 import org.processmining.framework.plugin.annotations.PluginVariant;
 import org.processmining.patternmining.algorithms.description.PatternSetDescriber;
+import org.processmining.patternmining.algorithms.occurrences.GappedOccurrenceFinder;
+import org.processmining.patternmining.algorithms.occurrences.OccurrenceFinder;
 import org.processmining.patternmining.core.descriptors.PatternSetDescription;
+import org.processmining.patternmining.core.log.ActivityLog;
 import org.processmining.patternmining.core.occurrences.PatternSetOccurrenceSummary;
 import org.processmining.patternmining.core.patterns.PatternSet;
 import org.processmining.patternmining.visualization.PatternBrowserPanel;
@@ -79,8 +82,8 @@ public class PatternSetVisualizer {
 
 	private static JPanel settings(PatternSet set, XLog log, JTabbedPane tabs) {
 		JComboBox<XEventClassifier> classifier = new JComboBox<>(
-				AnalyzePatternSetOnLogPlugin.classifiers(log).toArray(new XEventClassifier[0]));
-		SpinnerNumberModel maxSpan = new SpinnerNumberModel(AnalyzePatternSetOnLogPlugin.DEFAULT_MAX_SPAN, 1,
+				ClassifiersUtil.of(log).toArray(new XEventClassifier[0]));
+		SpinnerNumberModel maxSpan = new SpinnerNumberModel(GappedOccurrenceFinder.DEFAULT_MAX_SPAN, 1,
 				Integer.MAX_VALUE, 1);
 		JSpinner maxSpanField = new JSpinner(maxSpan);
 		((JSpinner.DefaultEditor) maxSpanField.getEditor()).getTextField().setColumns(4);
@@ -101,7 +104,8 @@ public class PatternSetVisualizer {
 			new SwingWorker<PatternSetOccurrenceSummary, Void>() {
 				@Override
 				protected PatternSetOccurrenceSummary doInBackground() {
-					return AnalyzePatternSetOnLogPlugin.analyze(set, log, chosenClassifier, chosenMaxSpan.intValue());
+					OccurrenceFinder finder = OccurrenceFinder.gapped(chosenMaxSpan.intValue());
+					return finder.find(set, ActivityLog.of(log, chosenClassifier));
 				}
 
 				@Override

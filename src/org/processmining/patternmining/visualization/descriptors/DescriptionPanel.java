@@ -22,9 +22,11 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.prefs.Preferences;
 
 import javax.swing.BorderFactory;
@@ -50,6 +52,8 @@ import org.processmining.patternmining.visualization.BarChart;
  * width allows. How a descriptor is shown is decided by the {@link DescriptorPresenters}, which also give it its
  * title and explanation. The user chooses which cards are shown and drags them into the order they like within
  * their group; both choices are remembered.
+ * <p>
+ * The panel can also show cards that do not belong to a description, see {@link #DescriptionPanel(String, Consumer)}.
  */
 public class DescriptionPanel extends JPanel {
 
@@ -70,17 +74,44 @@ public class DescriptionPanel extends JPanel {
 	/** Space between two cards. */
 	private static final int GAP = 10;
 
+	/** The description that is shown, or {@code null} if the cards are added by {@link #cards}. */
 	private final PatternSetDescription description;
+	private final Consumer<DescriptionPanel> cards;
+	/** The preference with the order of the cards of this panel. */
+	private final String orderPreference;
+	/** Without a description: the title and the explanation of each card, for the chooser. */
+	private final Map<String, String[]> choices = new LinkedHashMap<>();
 	private final Board board = new Board();
-	private final Map<String, JPanel> cards = new HashMap<>();
+	private final Map<String, JPanel> cardsById = new HashMap<>();
 	/** The key ids of all cards, hidden ones included, in the order of the cards. */
 	private final List<String> order = new ArrayList<>();
 	/** The key ids of the cards that show a single number. */
 	private final Set<String> tiles = new HashSet<>();
 
 	public DescriptionPanel(PatternSetDescription description) {
+		this(description, null, ORDER);
+	}
+
+	/**
+	 * Cards that do not belong to a description.
+	 *
+	 * @param name
+	 *            keeps the order of these cards apart from that of other panels
+	 * @param cards
+	 *            adds the cards with {@link #addTile(String, String, String, Number)} and
+	 *            {@link #addSection(String, String, String, JComponent)}, each time they are built; their ids must
+	 *            differ from those of other panels
+	 */
+	public DescriptionPanel(String name, Consumer<DescriptionPanel> cards) {
+		this(null, cards, ORDER + "." + name);
+	}
+
+	private DescriptionPanel(PatternSetDescription description, Consumer<DescriptionPanel> cards,
+			String orderPreference) {
 		super(new BorderLayout());
 		this.description = description;
+		this.cards = cards;
+		this.orderPreference = orderPreference;
 		JButton customize = new JButton("Customize");
 		customize.setToolTipText("Choose which cards are shown. To move a card, drag it to its new place.");
 		customize.addActionListener(event -> chooser().show(customize, 0, customize.getHeight()));
@@ -98,13 +129,18 @@ public class DescriptionPanel extends JPanel {
 
 	/** Builds the cards again and puts them in the remembered order; cards that have no place yet come last. */
 	private void showDescriptors() {
-		cards.clear();
+		cardsById.clear();
 		order.clear();
 		tiles.clear();
-		for (DescriptorKey<?> key : description.getKeys()) {
-			DescriptorPresenters.present(key, description, this);
+		choices.clear();
+		if (description == null) {
+			cards.accept(this);
+		} else {
+			for (DescriptorKey<?> key : description.getKeys()) {
+				DescriptorPresenters.present(key, description, this);
+			}
 		}
-		List<String> remembered = Arrays.asList(PREFERENCES.get(ORDER, "").split(","));
+		List<String> remembered = Arrays.asList(PREFERENCES.get(orderPreference, "").split(","));
 		order.sort(Comparator.comparingInt(
 				id -> remembered.contains(id) ? remembered.indexOf(id) : Integer.MAX_VALUE));
 		arrange();
@@ -115,7 +151,7 @@ public class DescriptionPanel extends JPanel {
 		for (boolean tile : new boolean[] { true, false }) {
 			for (String id : order) {
 				if (tiles.contains(id) == tile && PREFERENCES.getBoolean(SHOWN + id, true)) {
-					board.add(cards.get(id));
+					board.add(cardsById.get(id));
 				}
 			}
 			if (tile) {
@@ -126,36 +162,57 @@ public class DescriptionPanel extends JPanel {
 		board.repaint();
 	}
 
-	/** A check box per descriptor of the description. */
+	/** A check box per descriptor of the description, or per card if there is no description. */
 	private JPopupMenu chooser() {
 		JPopupMenu menu = new JPopupMenu();
-		for (DescriptorKey<?> key : description.getKeys()) {
-			JCheckBoxMenuItem item = new JCheckBoxMenuItem(DescriptorPresenters.title(key), isShown(key));
-			item.setToolTipText(wrapped(DescriptorPresenters.help(key)));
-			item.addActionListener(event -> {
-				PREFERENCES.putBoolean(SHOWN + key.getId(), item.isSelected());
-				showDescriptors();
-			});
-			menu.add(item);
+		if (description == null) {
+			choices.forEach((id, choice) -> menu.add(choice(id, choice[0], choice[1])));
+		} else {
+			for (DescriptorKey<?> key : description.getKeys()) {
+				menu.add(choice(key.getId(), DescriptorPresenters.title(key), DescriptorPresenters.help(key)));
+			}
 		}
 		menu.addSeparator();
 		JMenuItem reset = new JMenuItem("Reset the order of the cards");
 		reset.addActionListener(event -> {
-			PREFERENCES.remove(ORDER);
+			PREFERENCES.remove(orderPreference);
 			showDescriptors();
 		});
 		menu.add(reset);
 		return menu;
 	}
 
+	private JCheckBoxMenuItem choice(String id, String title, String help) {
+		JCheckBoxMenuItem item = new JCheckBoxMenuItem(title, PREFERENCES.getBoolean(SHOWN + id, true));
+		item.setToolTipText(wrapped(help));
+		item.addActionListener(event -> {
+			PREFERENCES.putBoolean(SHOWN + id, item.isSelected());
+			showDescriptors();
+		});
+		return item;
+	}
+
 	public void addTile(DescriptorKey<?> key, Number value) {
+		addTile(key.getId(), DescriptorPresenters.title(key), DescriptorPresenters.help(key), value);
+	}
+
+	/**
+	 * Adds a single number on a small card.
+	 *
+	 * @param id
+	 *            remembers the place of the card and whether it is shown
+	 * @param help
+	 *            explains the number, or {@code null}
+	 */
+	public void addTile(String id, String title, String help, Number value) {
 		JPanel tile = card(new BorderLayout(0, 2));
 		JLabel number = new JLabel(format(value));
 		number.setFont(number.getFont().deriveFont(Font.BOLD, 26f));
 		tile.add(number, BorderLayout.CENTER);
-		tile.add(header(key, Font.PLAIN), BorderLayout.SOUTH);
-		tiles.add(key.getId());
-		addCard(key, tile);
+		tile.add(header(title, help, Font.PLAIN), BorderLayout.SOUTH);
+		tiles.add(id);
+		addChoice(id, title, help);
+		addCard(id, tile);
 	}
 
 	/**
@@ -181,17 +238,21 @@ public class DescriptionPanel extends JPanel {
 		JPanel card = card(new BorderLayout(0, 8));
 		card.add(header(title, help, Font.BOLD), BorderLayout.NORTH);
 		card.add(transparent(component), BorderLayout.CENTER);
+		addChoice(id, title, help);
 		addCard(id, card);
 	}
 
-	/** Registers the card of a descriptor and lets the user drag it to another place. */
-	private void addCard(DescriptorKey<?> key, JPanel card) {
-		addCard(key.getId(), card);
+	/** Without a description, every card can be switched off on its own. */
+	private void addChoice(String id, String title, String help) {
+		if (description == null) {
+			choices.put(id, new String[] { title, help });
+		}
 	}
 
+	/** Registers the card and lets the user drag it to another place. */
 	private void addCard(String id, JPanel card) {
 		card.setName(id);
-		cards.put(id, card);
+		cardsById.put(id, card);
 		order.add(id);
 		MouseAdapter mover = new MouseAdapter() {
 			@Override
@@ -237,7 +298,7 @@ public class DescriptionPanel extends JPanel {
 			if (drop) {
 				order.remove(card.getName());
 				order.add(order.indexOf(nearest.getName()) + (before ? 0 : 1), card.getName());
-				PREFERENCES.put(ORDER, String.join(",", order));
+				PREFERENCES.put(orderPreference, String.join(",", order));
 				arrange();
 			} else {
 				board.marker = new Rectangle(before ? bounds.x - GAP / 2 - 1 : bounds.x + bounds.width + GAP / 2 - 2,
@@ -288,11 +349,7 @@ public class DescriptionPanel extends JPanel {
 		return component;
 	}
 
-	/** The title of the descriptor and, if it has an explanation, a mark that shows it on hover and on click. */
-	private static JComponent header(DescriptorKey<?> key, int fontStyle) {
-		return header(DescriptorPresenters.title(key), DescriptorPresenters.help(key), fontStyle);
-	}
-
+	/** The title of the card and, if it has an explanation, a mark that shows it on hover and on click. */
 	private static JComponent header(String text, String explanation, int fontStyle) {
 		JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
 		JLabel title = new JLabel(text);
