@@ -10,8 +10,7 @@ public enum PatternSimilarityType {
 	ACTIVITY, EVENTUALLY_FOLLOWS, LANGUAGE;
 
 	/**
-	 * @param sets
-	 *            compares the activities or the relations of two patterns; the language similarity does not use it
+	 * @param sets compares the activities or the relations of two patterns; the language similarity does not use it
 	 */
 	public PatternSimilarity create(SetSimilarity sets) {
 		switch (this) {
