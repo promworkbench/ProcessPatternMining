@@ -1,6 +1,6 @@
 
 					<packages>
-						<package name="PatternMining" version="6.16.6" os="all" url="PatternMining/PatternMining-6.16.6-all.zip" desc="Pattern Mining" org="Eindhoven University of Technology" license="GPL" author="H.M.W. Verbeek" auto="false" hasPlugins="true" logo="prom_subtitle_hat_300.png">
+						<package name="ProcessPatternMining" version="6.16.5" os="all" url="ProcessPatternMining/ProcessPatternMining-6.16.5-all.zip" desc="ProcessPatternMining" org="PADS RWTH Aachen" license="GPL" author="Viki Peeva" auto="false" hasPlugins="true" logo="prom_subtitle_hat_300.png">
 				    	<dependency org="prom" name="ProM-Plugins" rev="latest" changing="true" transitive="true" />
     	<dependency org="prom" name="BasicUtils" rev="latest" changing="true" transitive="true" />
     	<dependency org="prom" name="Widgets" rev="latest" changing="true" transitive="true" />
