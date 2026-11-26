@@ -1,0 +1,60 @@
+<!-- The evaluation: discovering pattern sets on event logs and comparing them, built from evaluation/src and the
+     plugin's src against the jars of the plugin in ivy/, into dist/evaluation.jar and dist/lib/ (every jar in ivy/).
+     Either command without arguments prints its usage. Rebuild the jar after every change of the sources.
+
+     Here (in PowerShell, quote lists such as "tax,cobpam"):
+       ant -f evaluation/build.xml jar
+       java -Xmx16g -jar evaluation/dist/evaluation.jar discover -out results logs/
+       java -Xmx16g -jar evaluation/dist/evaluation.jar compare -out results -log logs/a.xes results/a/
+
+     On a machine with only Java 8 or newer, after ant -f evaluation/build.xml bundle and copying
+     evaluation/evaluation-bundle.zip:
+       unzip evaluation-bundle.zip -d evaluation && cd evaluation
+       java -Xmx32g -jar evaluation.jar discover -out results logs/
+       java -Xmx32g -jar evaluation.jar compare -out results -log logs/a.xes results/a/ -->
+<project name="PatternMining.evaluation" default="jar" basedir=".">
+	<property name="home" location=".." />
+	<property name="build" location="build" />
+	<property name="dist" location="dist" />
+
+	<path id="classpath">
+		<fileset dir="${home}" includes="ivy/*.jar,lib/**/*.jar" />
+	</path>
+
+	<target name="clean">
+		<delete dir="${build}" />
+		<delete dir="${dist}" />
+		<delete file="evaluation-bundle.zip" />
+	</target>
+
+	<target name="jar">
+		<!-- compiled from scratch: an incremental compilation would keep the classes that depend on a changed one -->
+		<delete dir="${build}" />
+		<mkdir dir="${build}" />
+		<javac srcdir="${home}/src:src" destdir="${build}" classpathref="classpath" includeantruntime="false" encoding="UTF-8" nowarn="true" debug="true" source="1.8" target="1.8" />
+		<sync todir="${dist}/lib">
+			<fileset dir="${home}/ivy" includes="*.jar" />
+		</sync>
+		<manifestclasspath property="jar.classpath" jarfile="${dist}/evaluation.jar">
+			<classpath>
+				<fileset dir="${dist}/lib" includes="*.jar" />
+			</classpath>
+		</manifestclasspath>
+		<jar destfile="${dist}/evaluation.jar" basedir="${build}">
+			<manifest>
+				<attribute name="Main-Class" value="org.processmining.patternmining.evaluation.Evaluation" />
+				<attribute name="Class-Path" value="${jar.classpath}" />
+			</manifest>
+		</jar>
+	</target>
+
+	<!-- the jars in ivy/ are those of the plugin: its resolve target updates them first -->
+	<target name="resolve">
+		<ant antfile="${home}/build.xml" dir="${home}" target="resolve" inheritAll="false" />
+	</target>
+
+	<target name="bundle" depends="resolve,jar">
+		<zip destfile="evaluation-bundle.zip" basedir="${dist}" />
+		<echo message="Built ${basedir}/evaluation-bundle.zip. Unzip it on the other machine and run: java -Xmx32g -jar evaluation.jar discover|compare ..." />
+	</target>
+</project>

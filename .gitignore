@@ -4,6 +4,7 @@
 /dist/
 /doc/
 /ivypack.xml
+evaluation/dist/
 
 # Dependencies retrieved by Ivy
 /ivy/
@@ -29,5 +30,6 @@ out/
 .DS_Store
 Thumbs.db
 
-# Compiled evaluation pipelines (see evaluation/run.ps1)
+# Evaluation build output (see evaluation/build.xml)
 /evaluation/build/
+/evaluation/evaluation-bundle.zip
