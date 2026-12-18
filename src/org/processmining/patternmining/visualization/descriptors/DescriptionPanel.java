@@ -38,9 +38,11 @@ import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 import org.processmining.patternmining.core.descriptors.DescriptorKey;
 import org.processmining.patternmining.core.descriptors.PatternSetDescription;
@@ -49,9 +51,10 @@ import org.processmining.patternmining.visualization.BarChart;
 /**
  * Shows a {@link PatternSetDescription}: each descriptor on its own card. The single numbers are small cards in
  * the rows at the top; the other cards follow below them, all of the same size, next to each other for as far as the
- * width allows. How a descriptor is shown is decided by the {@link DescriptorPresenters}, which also give it its
- * title and explanation. The user chooses which cards are shown and drags them into the order they like within
- * their group; both choices are remembered.
+ * width allows. A card grows with its content up to a fixed size; larger content scrolls within the card. How a
+ * descriptor is shown is decided by the {@link DescriptorPresenters}, which also give it its title and explanation.
+ * The user chooses which cards are shown and drags them into the order they like within their group; both choices
+ * are remembered.
  * <p>
  * The panel can also show cards that do not belong to a description, see {@link #DescriptionPanel(String, Consumer)}.
  */
@@ -73,6 +76,8 @@ public class DescriptionPanel extends JPanel {
 	private static final int ARC = 10;
 	/** Space between two cards. */
 	private static final int GAP = 10;
+	/** The largest size of the content of a card other than a tile; larger content scrolls within the card. */
+	private static final Dimension MAX_CONTENT = new Dimension(520, 360);
 
 	/** The description that is shown, or {@code null} if the cards are added by {@link #cards}. */
 	private final PatternSetDescription description;
@@ -237,9 +242,47 @@ public class DescriptionPanel extends JPanel {
 	public void addSection(String id, String title, String help, JComponent component) {
 		JPanel card = card(new BorderLayout(0, 8));
 		card.add(header(title, help, Font.BOLD), BorderLayout.NORTH);
-		card.add(transparent(component), BorderLayout.CENTER);
+		card.add(capped(transparent(component)), BorderLayout.CENTER);
 		addChoice(id, title, help);
 		addCard(id, card);
+	}
+
+	/**
+	 * The content in a scroll pane that is as large as the content, but at most {@link #MAX_CONTENT}; beyond that the
+	 * content scrolls. The wheel scrolls the content while it can and the overview otherwise.
+	 */
+	private static JScrollPane capped(JComponent content) {
+		JScrollPane scroll = new JScrollPane(content) {
+
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public Dimension getPreferredSize() {
+				Dimension size = content.getPreferredSize();
+				int bar = UIManager.getInt("ScrollBar.width") > 0 ? UIManager.getInt("ScrollBar.width") : 16;
+				boolean tall = size.height > MAX_CONTENT.height;
+				boolean wide = size.width + (tall ? bar : 0) > MAX_CONTENT.width;
+				return new Dimension(Math.min(size.width + (tall ? bar : 0), MAX_CONTENT.width),
+						Math.min(size.height + (wide ? bar : 0), MAX_CONTENT.height));
+			}
+		};
+		scroll.setBorder(BorderFactory.createEmptyBorder());
+		scroll.setOpaque(false);
+		scroll.getViewport().setOpaque(false);
+		scroll.setWheelScrollingEnabled(false);
+		scroll.addMouseWheelListener(event -> {
+			JScrollBar bar = scroll.getVerticalScrollBar();
+			int step = event.getUnitsToScroll() * 16;
+			boolean canScroll = bar.isVisible() && (step < 0 ? bar.getValue() > bar.getMinimum()
+					: bar.getValue() + bar.getVisibleAmount() < bar.getMaximum());
+			if (canScroll) {
+				bar.setValue(bar.getValue() + step);
+			} else {
+				Container parent = scroll.getParent();
+				parent.dispatchEvent(SwingUtilities.convertMouseEvent(scroll, event, parent));
+			}
+		});
+		return scroll;
 	}
 
 	/** Without a description, every card can be switched off on its own. */
