@@ -21,6 +21,7 @@ import org.processmining.patternmining.algorithms.comparison.PatternSetCompariso
 import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarityType;
 import org.processmining.patternmining.algorithms.comparison.similarity.set.Jaccard;
 import org.processmining.patternmining.visualization.PatternSetComparisonPanel;
+import org.processmining.patternmining.visualization.descriptors.DescriptionPanel;
 
 /** Builds the view in memory, never on the screen, and changes its choices as the user would. */
 public class PatternSetComparisonPanelTest {
@@ -33,7 +34,10 @@ public class PatternSetComparisonPanelTest {
 		SwingUtilities.invokeAndWait(() -> {
 			PatternSetComparisonPanel panel = new PatternSetComparisonPanel(comparisons);
 			JTabbedPane tabs = find(panel, JTabbedPane.class).get(0);
-			assertEquals(3, tabs.getTabCount());
+			assertEquals(4, tabs.getTabCount());
+			// the profile of each set on its own, side by side
+			assertEquals("Profiles", tabs.getTitleAt(1));
+			assertEquals(2, find(tabs.getComponentAt(1), DescriptionPanel.class).size());
 			// A to B: the 3 patterns of A; the preference table has one column for the direction
 			assertEquals(3, matching(panel).getRowCount());
 			assertEquals(5, preference(panel).getColumnCount());
@@ -53,10 +57,10 @@ public class PatternSetComparisonPanelTest {
 			JComboBox<?> similarity = find(panel, JComboBox.class).get(0);
 			similarity.setSelectedItem(PatternSimilarityType.LANGUAGE);
 			find(panel, JSpinner.class).get(0).setValue(0.5);
-			find(panel, JTabbedPane.class).get(0).setSelectedIndex(2);
+			find(panel, JTabbedPane.class).get(0).setSelectedIndex(3);
 			panel.setComparisons(comparisons.reversed());
 			assertEquals(PatternSimilarityType.LANGUAGE, similarity.getSelectedItem());
-			assertEquals(2, find(panel, JTabbedPane.class).get(0).getSelectedIndex());
+			assertEquals(3, find(panel, JTabbedPane.class).get(0).getSelectedIndex());
 			assertEquals(2, matching(panel).getRowCount());
 		});
 	}
@@ -67,11 +71,11 @@ public class PatternSetComparisonPanelTest {
 
 	/** The table of the matching tab, which is built even if another tab is shown. */
 	private static JTable matching(Container panel) {
-		return find(find(panel, JTabbedPane.class).get(0).getComponentAt(1), JTable.class).get(0);
+		return find(find(panel, JTabbedPane.class).get(0).getComponentAt(2), JTable.class).get(0);
 	}
 
 	private static JTable preference(Container panel) {
-		return find(find(panel, JTabbedPane.class).get(0).getComponentAt(2), JTable.class).get(0);
+		return find(find(panel, JTabbedPane.class).get(0).getComponentAt(3), JTable.class).get(0);
 	}
 
 	private static <C> List<C> find(Component root, Class<C> type) {

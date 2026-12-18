@@ -3,6 +3,7 @@ package org.processmining.patternmining.visualization;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -41,6 +42,7 @@ import org.processmining.patternmining.algorithms.comparison.similarity.SetSimil
 import org.processmining.patternmining.algorithms.comparison.similarity.patternset.CollectiveSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.patternset.MatchedSimilarity;
 import org.processmining.patternmining.algorithms.description.PatternOrdering;
+import org.processmining.patternmining.algorithms.description.PatternSetDescriber;
 import org.processmining.patternmining.algorithms.description.descriptors.set.LanguageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageCurveDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
@@ -55,9 +57,10 @@ import org.processmining.plugins.graphviz.dot.Dot;
 import org.processmining.plugins.graphviz.visualisation.DotPanel;
 
 /**
- * Shows two pattern sets compared on a log in three tabs: the measures on cards, the best match of each pattern, and
- * which set each criterion prefers. Above the tabs, the user chooses the pattern similarity, the threshold from which
- * two patterns count as a match, and the direction of the measures that have one; these change the view at once.
+ * Shows two pattern sets compared on a log in four tabs: the measures on cards, the profile of each set next to that of
+ * the other, the best match of each pattern, and which set each criterion prefers. Above the tabs, the user chooses the
+ * pattern similarity, the threshold from which two patterns count as a match, and the direction of the measures that
+ * have one; these change the view at once.
  */
 public class PatternSetComparisonPanel extends JPanel {
 
@@ -89,6 +92,8 @@ public class PatternSetComparisonPanel extends JPanel {
 	private final Map<PatternSimilarityType, double[][][]> withinSets = new EnumMap<>(PatternSimilarityType.class);
 	/** The rows of the preference table that only depend on the sets. */
 	private final List<Object[]> fixedPreferences = new ArrayList<>();
+	/** The profiles of A and B side by side; they do not depend on the choices above the tabs. */
+	private JComponent profiles;
 
 	public PatternSetComparisonPanel(PatternSetComparisons comparisons) {
 		super(new BorderLayout());
@@ -125,6 +130,7 @@ public class PatternSetComparisonPanel extends JPanel {
 		}
 		fixedPreferences.clear();
 		fixedPreferences.addAll(fixedPreferences(comparisons.getA(), comparisons.getB()));
+		profiles = profiles();
 		names.setText("A: " + comparisons.getA().getPatternSet().getName() + "    B: "
 				+ comparisons.getB().getPatternSet().getName());
 		Object chosen = similarity.getSelectedItem();
@@ -147,6 +153,7 @@ public class PatternSetComparisonPanel extends JPanel {
 		int selected = Math.max(0, tabs.getSelectedIndex());
 		tabs.removeAll();
 		tabs.addTab("Overview", new DescriptionPanel("comparison", this::overview));
+		tabs.addTab("Profiles", profiles);
 		tabs.addTab("Matching", matching());
 		tabs.addTab("Preference", preference());
 		tabs.setSelectedIndex(selected);
@@ -249,6 +256,20 @@ public class PatternSetComparisonPanel extends JPanel {
 					"The fraction of all events of the log that " + x + " covers and " + y + " does not.",
 					Overlap.gain(directed));
 		}
+	}
+
+	/** The overview of each set on its own, as the view of a single set shows it, A on the left and B on the right. */
+	private JComponent profiles() {
+		JComponent[] sides = new JComponent[2];
+		for (int s = 0; s < 2; s++) {
+			PatternSetOccurrenceSummary set = s == 0 ? comparisons.getA() : comparisons.getB();
+			JLabel title = new JLabel(letter(set) + ": " + set.getPatternSet().getName());
+			title.setFont(title.getFont().deriveFont(Font.BOLD));
+			sides[s] = titled(title, new DescriptionPanel(PatternSetDescriber.describe(set)));
+		}
+		JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, sides[0], sides[1]);
+		split.setResizeWeight(0.5);
+		return split;
 	}
 
 	/** A table of each pattern with its best match, next to drawings of the selected pattern and its match. */
