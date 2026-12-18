@@ -19,6 +19,7 @@ import org.processmining.patternmining.algorithms.comparison.PatternSetCompariso
 import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatchingResult;
 import org.processmining.patternmining.algorithms.comparison.overlap.Overlap;
 import org.processmining.patternmining.algorithms.comparison.preference.Preference;
+import org.processmining.patternmining.algorithms.comparison.redundancy.WithinSetSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarityType;
 import org.processmining.patternmining.algorithms.comparison.similarity.patternset.MatchedSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.set.Jaccard;
@@ -46,6 +47,7 @@ import org.processmining.patternmining.utils.SetRelationUtils;
  * <li>{@code profile.csv}: each set on its log: size, coverage by at least k patterns, language fit</li>
  * <li>{@code coverage_curve.csv}: the coverage of the first i patterns of each set, in greedy order by added coverage</li>
  * <li>{@code patterns.csv}: each pattern of each set</li>
+ * <li>{@code redundancy.csv}: each set by each pattern similarity: how alike its patterns are to each other</li>
  * <li>{@code overlap.csv}: each ordered pair of sets of a log, on the level of models, language and log</li>
  * <li>{@code preference.csv}: each ordered pair of sets of a log: which one each criterion prefers</li>
  * </ul>
@@ -71,6 +73,7 @@ public final class ComparePatternSets implements AutoCloseable {
 	private final CsvTable profileCsv;
 	private final CsvTable curveCsv;
 	private final CsvTable patternsCsv;
+	private final CsvTable redundancyCsv;
 	private final CsvTable overlapCsv;
 	private final CsvTable preferenceCsv;
 
@@ -102,6 +105,7 @@ public final class ComparePatternSets implements AutoCloseable {
 		profileCsv = table(arguments.out, "profile.csv", PROFILE_COLUMNS);
 		curveCsv = table(arguments.out, "coverage_curve.csv", CURVE_COLUMNS);
 		patternsCsv = table(arguments.out, "patterns.csv", PATTERNS_COLUMNS);
+		redundancyCsv = table(arguments.out, "redundancy.csv", REDUNDANCY_COLUMNS);
 		overlapCsv = table(arguments.out, "overlap.csv", OVERLAP_COLUMNS);
 		preferenceCsv = table(arguments.out, "preference.csv", PREFERENCE_COLUMNS);
 	}
@@ -132,6 +136,7 @@ public final class ComparePatternSets implements AutoCloseable {
 					profile(logName, set);
 					coverageCurve(logName, set);
 					patterns(logName, set);
+					redundancy(logName, set);
 				}
 			}
 			for (int a = 0; a < sets.size(); a++) {
@@ -190,7 +195,7 @@ public final class ComparePatternSets implements AutoCloseable {
 		System.out.println("  " + a.name + " and " + b.name + ", " + (System.currentTimeMillis() - start) + " ms");
 	}
 
-	// ---- One set: profile.csv, coverage_curve.csv, patterns.csv
+	// ---- One set: profile.csv, coverage_curve.csv, patterns.csv, redundancy.csv
 
 	private static final String PROFILE_COLUMNS = "log,set,measure,k,value";
 
@@ -223,6 +228,24 @@ public final class ComparePatternSets implements AutoCloseable {
 			patternsCsv.add(log, set.name, pattern.getName(), pattern.getType(), pattern.getAlphabet().size(),
 					pattern.getLanguage().size(), occurrences.getCoverage(), set.occurrences.getDuplicateCoverage(p),
 					occurrences.getSupportFraction(), occurrences.getPrecision(), occurrences.getConfidence());
+		}
+	}
+
+	private static final String REDUNDANCY_COLUMNS = "log,set,similarity,measure,threshold,value";
+
+	/** How alike the patterns of the set are to each other, by each pattern similarity. */
+	private void redundancy(String log, MeasuredSet set) {
+		List<Pattern> patterns = set.occurrences.getPatternSet().getPatterns();
+		for (PatternSimilarityType type : similarities) {
+			long start = System.currentTimeMillis();
+			double[][] pairwise = type.create(JACCARD).pairwise(patterns);
+			redundancyCsv.add(log, set.name, id(type), "best_match_within", null, WithinSetSimilarity.mean(pairwise));
+			for (double threshold : thresholds) {
+				redundancyCsv.add(log, set.name, id(type), "redundancy", threshold,
+						WithinSetSimilarity.redundancy(pairwise, threshold));
+			}
+			System.out.println("  redundancy of " + set.name + " by " + id(type) + ", "
+					+ (System.currentTimeMillis() - start) + " ms");
 		}
 	}
 
