@@ -11,7 +11,9 @@ public enum PatternOccurrenceMeasure {
 	COVERAGE(PatternOccurrenceSummary::getCoverage),
 	SUPPORT(PatternOccurrenceSummary::getSupportFraction),
 	/** The fraction of the words of the pattern that occur in the log. */
-	LANGUAGE_FIT(PatternOccurrenceSummary::getPrecision);
+	LANGUAGE_FIT(PatternOccurrenceSummary::getPrecision),
+	/** The harmonic mean, over the activities of the pattern, of the fraction of their events that it covers. */
+	CONFIDENCE(PatternOccurrenceSummary::getConfidence);
 
 	private final ToDoubleFunction<PatternOccurrenceSummary> value;
 

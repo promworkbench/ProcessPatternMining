@@ -19,11 +19,14 @@ import org.processmining.patternmining.algorithms.comparison.PatternSetCompariso
 import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatchingResult;
 import org.processmining.patternmining.algorithms.comparison.overlap.Overlap;
 import org.processmining.patternmining.algorithms.comparison.preference.Preference;
+import org.processmining.patternmining.algorithms.comparison.redundancy.WithinSetSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarityType;
 import org.processmining.patternmining.algorithms.comparison.similarity.patternset.MatchedSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.set.Jaccard;
 import org.processmining.patternmining.algorithms.description.PatternOrdering;
+import org.processmining.patternmining.algorithms.description.descriptors.set.AveragePatternSizeDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.LanguageDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.ActivityCoverageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageCurveDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.PrecisionDescriptor;
@@ -43,9 +46,11 @@ import org.processmining.patternmining.utils.SetRelationUtils;
  * Compares pattern sets on event logs: every set of a log with every other set of that log. Writes the results as
  * tables, one row per value, that are easy to filter and pivot later:
  * <ul>
- * <li>{@code profile.csv}: each set on its log: size, coverage by at least k patterns, language fit</li>
+ * <li>{@code profile.csv}: each set on its log: size, coverage by at least k patterns, language fit, support,
+ * activity coverage, average pattern size</li>
  * <li>{@code coverage_curve.csv}: the coverage of the first i patterns of each set, in greedy order by added coverage</li>
  * <li>{@code patterns.csv}: each pattern of each set</li>
+ * <li>{@code redundancy.csv}: each set by each pattern similarity: how alike its patterns are to each other</li>
  * <li>{@code overlap.csv}: each ordered pair of sets of a log, on the level of models, language and log</li>
  * <li>{@code preference.csv}: each ordered pair of sets of a log: which one each criterion prefers</li>
  * </ul>
@@ -60,6 +65,8 @@ public final class ComparePatternSets implements AutoCloseable {
 	private static final LanguageDescriptor LANGUAGE = new LanguageDescriptor();
 	private static final PrecisionDescriptor PRECISION = new PrecisionDescriptor();
 	private static final SupportDescriptor SUPPORT = new SupportDescriptor();
+	private static final ActivityCoverageDescriptor ACTIVITY_COVERAGE = new ActivityCoverageDescriptor();
+	private static final AveragePatternSizeDescriptor AVERAGE_PATTERN_SIZE = new AveragePatternSizeDescriptor();
 	private static final Jaccard JACCARD = new Jaccard();
 
 	private final OccurrenceFinder finder;
@@ -71,6 +78,7 @@ public final class ComparePatternSets implements AutoCloseable {
 	private final CsvTable profileCsv;
 	private final CsvTable curveCsv;
 	private final CsvTable patternsCsv;
+	private final CsvTable redundancyCsv;
 	private final CsvTable overlapCsv;
 	private final CsvTable preferenceCsv;
 
@@ -102,6 +110,7 @@ public final class ComparePatternSets implements AutoCloseable {
 		profileCsv = table(arguments.out, "profile.csv", PROFILE_COLUMNS);
 		curveCsv = table(arguments.out, "coverage_curve.csv", CURVE_COLUMNS);
 		patternsCsv = table(arguments.out, "patterns.csv", PATTERNS_COLUMNS);
+		redundancyCsv = table(arguments.out, "redundancy.csv", REDUNDANCY_COLUMNS);
 		overlapCsv = table(arguments.out, "overlap.csv", OVERLAP_COLUMNS);
 		preferenceCsv = table(arguments.out, "preference.csv", PREFERENCE_COLUMNS);
 	}
@@ -132,6 +141,7 @@ public final class ComparePatternSets implements AutoCloseable {
 					profile(logName, set);
 					coverageCurve(logName, set);
 					patterns(logName, set);
+					redundancy(logName, set);
 				}
 			}
 			for (int a = 0; a < sets.size(); a++) {
@@ -162,6 +172,12 @@ public final class ComparePatternSets implements AutoCloseable {
 			for (String warning : reader.getWarnings()) {
 				System.out.println("  " + warning);
 			}
+			// their language fit is 0 here, but the framework leaves it undefined
+			long withoutWords = set.getPatterns().stream().filter(pattern -> pattern.getLanguage().isEmpty()).count();
+			if (withoutWords > 0) {
+				System.out.println("  warning: " + withoutWords + " patterns of " + set.getName()
+						+ " have an empty bounded language; their language fit is 0");
+			}
 			MeasuredSet measured = new MeasuredSet(finder.find(set, log));
 			System.out.println("  " + set + ", " + (System.currentTimeMillis() - start) + " ms");
 			return measured;
@@ -184,7 +200,7 @@ public final class ComparePatternSets implements AutoCloseable {
 		System.out.println("  " + a.name + " and " + b.name + ", " + (System.currentTimeMillis() - start) + " ms");
 	}
 
-	// ---- One set: profile.csv, coverage_curve.csv, patterns.csv
+	// ---- One set: profile.csv, coverage_curve.csv, patterns.csv, redundancy.csv
 
 	private static final String PROFILE_COLUMNS = "log,set,measure,k,value";
 
@@ -196,6 +212,10 @@ public final class ComparePatternSets implements AutoCloseable {
 		profileCsv.add(log, set.name, "language_fit", null, set.languageFit);
 		profileCsv.add(log, set.name, "language_size", null, set.language.size());
 		profileCsv.add(log, set.name, "support", null, SUPPORT.describe(set.occurrences).getValue());
+		profileCsv.add(log, set.name, "activity_coverage", null,
+				ACTIVITY_COVERAGE.describe(set.occurrences).getValue());
+		profileCsv.add(log, set.name, "average_pattern_size", null,
+				AVERAGE_PATTERN_SIZE.describe(set.occurrences.getPatternSet()).getValue());
 	}
 
 	private static final String CURVE_COLUMNS = "log,set,i,pattern,coverage";
@@ -208,7 +228,7 @@ public final class ComparePatternSets implements AutoCloseable {
 	}
 
 	private static final String PATTERNS_COLUMNS = "log,set,pattern,type,activities,words,coverage,duplicate_coverage,"
-			+ "support,language_fit";
+			+ "support,language_fit,confidence";
 
 	private void patterns(String log, MeasuredSet set) {
 		for (int p = 0; p < set.occurrences.getPatterns().size(); p++) {
@@ -216,7 +236,25 @@ public final class ComparePatternSets implements AutoCloseable {
 			Pattern pattern = occurrences.getPattern();
 			patternsCsv.add(log, set.name, pattern.getName(), pattern.getType(), pattern.getAlphabet().size(),
 					pattern.getLanguage().size(), occurrences.getCoverage(), set.occurrences.getDuplicateCoverage(p),
-					occurrences.getSupportFraction(), occurrences.getPrecision());
+					occurrences.getSupportFraction(), occurrences.getPrecision(), occurrences.getConfidence());
+		}
+	}
+
+	private static final String REDUNDANCY_COLUMNS = "log,set,similarity,measure,threshold,value";
+
+	/** How alike the patterns of the set are to each other, by each pattern similarity. */
+	private void redundancy(String log, MeasuredSet set) {
+		List<Pattern> patterns = set.occurrences.getPatternSet().getPatterns();
+		for (PatternSimilarityType type : similarities) {
+			long start = System.currentTimeMillis();
+			double[][] pairwise = type.create(JACCARD).pairwise(patterns);
+			redundancyCsv.add(log, set.name, id(type), "best_match_within", null, WithinSetSimilarity.mean(pairwise));
+			for (double threshold : thresholds) {
+				redundancyCsv.add(log, set.name, id(type), "redundancy", threshold,
+						WithinSetSimilarity.redundancy(pairwise, threshold));
+			}
+			System.out.println("  redundancy of " + set.name + " by " + id(type) + ", "
+					+ (System.currentTimeMillis() - start) + " ms");
 		}
 	}
 
@@ -230,7 +268,7 @@ public final class ComparePatternSets implements AutoCloseable {
 			SimilarityBasedMatchingResult forward = pair.comparisons.get(type).getBest();
 			SimilarityBasedMatchingResult backward = pair.comparisons.get(type).getBestBack();
 			modelOverlap(pair, type, "best_match", null, MatchedSimilarity.mean(forward));
-			modelOverlap(pair, type, "set_similarity", null, MatchedSimilarity.similarity(forward, backward));
+			modelOverlap(pair, type, "set_similarity", null, MatchedSimilarity.average(forward, backward));
 			for (double threshold : thresholds) {
 				modelOverlap(pair, type, "inclusion", threshold, forward.atLeast(threshold).getMatchedFraction());
 			}
@@ -240,6 +278,7 @@ public final class ComparePatternSets implements AutoCloseable {
 				pair.b.occurrences.getObservedLanguage());
 		levelOverlap(pair, "log", "inclusion", Overlap.inclusion(pair.onTheLog()));
 		levelOverlap(pair, "log", "jaccard", Overlap.jaccard(pair.onTheLog()));
+		levelOverlap(pair, "log", "lift", Overlap.lift(pair.onTheLog()));
 	}
 
 	/** On the level of models: by a pattern similarity, at a threshold of it or (null) at none. */

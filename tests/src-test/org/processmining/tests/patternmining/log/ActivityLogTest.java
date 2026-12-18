@@ -79,6 +79,30 @@ public class ActivityLogTest {
 	}
 
 	@Test
+	public void eventsAreCountedPerActivity() {
+		// a b c occurs twice
+		ActivityLog log = log("a b c", "a c", "a b c");
+		int a = log.getActivityId("a");
+		int b = log.getActivityId("b");
+		int c = log.getActivityId("c");
+		assertEquals(3, log.getActivityCount());
+		assertEquals(3, log.getEventCount(a));
+		assertEquals(2, log.getEventCount(b));
+		assertEquals(3, log.getEventCount(c));
+		// a and b of the variant a b c, c of the variant a c
+		BitSet events = new BitSet();
+		events.set(0);
+		events.set(1);
+		events.set(4);
+		long[] counts = log.getEventCountPerActivity(events);
+		assertEquals(2, counts[a]);
+		assertEquals(2, counts[b]);
+		assertEquals(1, counts[c]);
+		assertArrayEquals(new long[3], log.getEventCountPerActivity(new BitSet()));
+		assertEquals(0, log().getActivityCount());
+	}
+
+	@Test
 	public void offsetsNumberTheEventsOfTheVariantsConsecutively() {
 		ActivityLog log = log("a b c", "a c", "a b c", "b b a d");
 		assertEquals(0, log.getOffset(0));

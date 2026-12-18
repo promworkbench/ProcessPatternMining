@@ -64,7 +64,7 @@ public class PatternSetComparatorOnLogTest {
 		PatternSetComparisons comparisons = compare(set, set);
 		for (PatternSimilarityType type : comparisons.getTypes()) {
 			PatternSetComparison comparison = comparisons.get(type);
-			assertEquals(type.toString(), 1, MatchedSimilarity.similarity(comparison.getBest(), comparison.getBestBack()),
+			assertEquals(type.toString(), 1, MatchedSimilarity.average(comparison.getBest(), comparison.getBestBack()),
 					1e-9);
 		}
 		assertEquals(1, Overlap.jaccard(comparisons.get(PatternSimilarityType.ACTIVITY)), 1e-9);

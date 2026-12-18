@@ -118,8 +118,8 @@ public class PatternSimilarityTest {
 		PatternSetSimilarity similarity = PatternSetSimilarity.matched(new LanguageSimilarity(),
 				SimilarityBasedMatching.optimal());
 		assertEquals(1, similarity.similarity(one, one), 1e-9);
-		// two pairs of equal patterns, one a b stays unmatched
-		assertEquals(2.0 * 2 / 5, similarity.similarity(one, split), 1e-9);
+		// both patterns of one are matched; one a b of split stays unmatched: (1 + 2/3) / 2
+		assertEquals((1 + 2.0 / 3) / 2, similarity.similarity(one, split), 1e-9);
 		assertEquals(similarity.similarity(one, split), similarity.similarity(split, one), 1e-9);
 		assertEquals(0.5, similarity.similarity(one, other), 1e-9);
 		PatternSet empty = new PatternSet("empty", Arrays.<Pattern>asList());
@@ -142,7 +142,27 @@ public class PatternSimilarityTest {
 		// all five patterns and their matches, the same from both sides
 		assertEquals(2.6 / 5, MatchedSimilarity.similarity(forward, backward), 1e-9);
 		assertEquals(2.6 / 5, MatchedSimilarity.similarity(backward, forward), 1e-9);
+		// the set similarity: both directions weigh the same
+		assertEquals((1.6 / 3 + 0.5) / 2, MatchedSimilarity.average(forward, backward), 1e-9);
+		assertEquals((1.6 / 3 + 0.5) / 2, MatchedSimilarity.average(backward, forward), 1e-9);
 		// without rows nothing is missing
 		assertEquals(1, MatchedSimilarity.mean(SimilarityBasedMatching.best().match(new double[0][])), 1e-9);
+	}
+
+	@Test
+	public void setSimilarityWeighsBothDirectionsEqually() {
+		PatternSet a = new PatternSet("a", Arrays.asList(sequence("a b")));
+		PatternSet b = new PatternSet("b", Arrays.asList(sequence("a b"), sequence("c d"), sequence("e f")));
+		PatternSetSimilarity similarity = PatternSetSimilarity.matched(new ActivitySimilarity(new Jaccard()),
+				SimilarityBasedMatching.best());
+		// bm(A, B) = 1, bm(B, A) = 1/3; weighing each direction by its size would give 0.5
+		assertEquals(2.0 / 3, similarity.similarity(a, b), 1e-9);
+		assertEquals(2.0 / 3, similarity.similarity(b, a), 1e-9);
+		// both empty: 1; exactly one empty: 0
+		SimilarityBasedMatchingResult none = SimilarityBasedMatching.best().match(new double[0][]);
+		SimilarityBasedMatchingResult one = SimilarityBasedMatching.best().match(new double[][] { {} });
+		assertEquals(1, MatchedSimilarity.average(none, none), 1e-9);
+		assertEquals(0, MatchedSimilarity.average(one, none), 1e-9);
+		assertEquals(0, MatchedSimilarity.average(none, one), 1e-9);
 	}
 }

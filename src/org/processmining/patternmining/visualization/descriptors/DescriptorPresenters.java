@@ -17,6 +17,7 @@ import org.processmining.patternmining.algorithms.description.descriptors.set.Ac
 import org.processmining.patternmining.algorithms.description.descriptors.set.AlphabetDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.AveragePatternSizeDescriptor;
 import org.processmining.patternmining.algorithms.description.PatternOrdering;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.ActivityCoverageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageCurveDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.PrecisionDescriptor;
@@ -71,6 +72,8 @@ public final class DescriptorPresenters {
 				"The fraction of the words of the collective language that occur in at least one trace of the log.");
 		tile(SupportDescriptor.KEY, "Share of traces with a pattern",
 				"The fraction of the traces of the log in which at least one pattern occurs.");
+		tile(ActivityCoverageDescriptor.KEY, "Activities covered",
+				"The share of the activities of the log with at least one covered event.");
 		chart(AlphabetDescriptor.KEY, "Patterns containing each activity",
 				"For each activity, the number of patterns that contain it.");
 		chart(PatternTypeDescriptor.KEY, "Patterns by type",

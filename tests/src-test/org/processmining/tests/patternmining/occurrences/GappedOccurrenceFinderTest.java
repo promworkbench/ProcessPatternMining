@@ -158,6 +158,44 @@ public class GappedOccurrenceFinderTest {
 	}
 
 	@Test
+	public void confidenceIsTheHarmonicMeanOverTheActivities() {
+		GappedOccurrenceFinder finder = new GappedOccurrenceFinder(10);
+		ActivityLog log = log("a b", "a c", "a b");
+		// a: 2 of 3 events covered, b: 2 of 2: 2 / (3/2 + 1)
+		assertEquals(0.8, finder.find(sequence("a b"), log).getConfidence(), 1e-9);
+		// z is not in the log
+		assertEquals(0, finder.find(sequence("a z"), log).getConfidence(), 1e-9);
+		// b c never occurs, so no event of b or c is covered
+		assertEquals(0, finder.find(sequence("b c"), log).getConfidence(), 1e-9);
+		assertEquals(0, finder.find(sequence(""), log).getConfidence(), 1e-9);
+	}
+
+	@Test
+	public void theEmptyWordDoesNotLowerLanguageFit() {
+		// a, or nothing through an invisible transition: the full language is the empty word and a
+		Petrinet net = PetrinetFactory.newPetrinet("optional");
+		Place start = net.addPlace("start");
+		Place end = net.addPlace("end");
+		Transition a = net.addTransition("a");
+		Transition skip = net.addTransition("tau");
+		skip.setInvisible(true);
+		net.addArc(start, a);
+		net.addArc(a, end);
+		net.addArc(start, skip);
+		net.addArc(skip, end);
+		Marking initial = new Marking();
+		initial.add(start);
+		Marking last = new Marking();
+		last.add(end);
+		Pattern pattern = new PetriNetPattern("net",
+				AcceptingPetriNetFactory.createAcceptingPetriNet(net, initial, Collections.singleton(last)));
+
+		PatternOccurrenceSummary occurrences = new GappedOccurrenceFinder(10).find(pattern, log("a"));
+		assertEquals(Collections.singleton(word("a")), pattern.getLanguage());
+		assertEquals(1.0, occurrences.getPrecision(), 1e-9);
+	}
+
+	@Test
 	public void occurrencesOfOneVariantCanBeListed() {
 		ActivityLog log = log("x y", "a a b");
 		Set<PatternOccurrence> expected = new HashSet<>(

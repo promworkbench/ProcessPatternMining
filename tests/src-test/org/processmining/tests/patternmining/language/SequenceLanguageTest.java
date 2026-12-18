@@ -1,10 +1,13 @@
 package org.processmining.tests.patternmining.language;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import static org.processmining.tests.patternmining.language.LanguageAssert.assertLanguage;
 import static org.processmining.tests.patternmining.language.LanguageAssert.word;
 
 import org.junit.Test;
+import org.processmining.patternmining.core.language.Language;
 import org.processmining.patternmining.core.language.SequenceLanguage;
 import org.processmining.patternmining.core.patterns.SequencePattern;
 
@@ -34,5 +37,17 @@ public class SequenceLanguageTest {
 		SequencePattern pattern = sequence("a b");
 		assertLanguage(pattern.getLanguage(), "a b");
 		assertSame(pattern.getLanguage(), pattern.getLanguage());
+	}
+
+	@Test
+	public void boundedLanguageLeavesOutTheEmptyWord() {
+		assertTrue(sequence("").getLanguage().isEmpty());
+	}
+
+	@Test
+	public void boundedLanguageLeavesOutWordsLongerThanTheBound() {
+		assertEquals(10, Language.MAX_LENGTH);
+		assertLanguage(sequence("a b c d e f g h i j").getLanguage(), "a b c d e f g h i j");
+		assertTrue(sequence("a b c d e f g h i j k").getLanguage().isEmpty());
 	}
 }

@@ -22,16 +22,13 @@ import org.processmining.patternmining.core.patterns.PetriNetPattern;
 /**
  * The language of a Petri net is the set of visible-label sequences of runs from the initial marking to a final
  * marking. Found by a breadth-first playout, so shorter sequences come first. Invisible transitions add no label; only
- * regular arcs (with their weights) are considered. Sequences longer than {@link #MAX_LENGTH} are left out, which
- * keeps the language finite for nets with loops. Markings with more tokens in a place than the visible transitions
- * can still take out of it within that length are not followed, as no final marking is reachable from them. The net
- * must not be able to create tokens without bound in a place that an invisible transition takes tokens from, as the
- * playout would then not end.
+ * regular arcs (with their weights) are considered. Sequences longer than {@link Language#MAX_LENGTH} are left out,
+ * which keeps the language finite for nets with loops. Markings with more tokens in a place than the visible
+ * transitions can still take out of it within that length are not followed, as no final marking is reachable from
+ * them. The net must not be able to create tokens without bound in a place that an invisible transition takes tokens
+ * from, as the playout would then not end.
  */
 public class PetriNetLanguage implements Language<PetriNetPattern> {
-
-	/** The longest sequence in the language. */
-	public static final int MAX_LENGTH = 10;
 
 	@Override
 	public Set<List<String>> compute(PetriNetPattern pattern) {
