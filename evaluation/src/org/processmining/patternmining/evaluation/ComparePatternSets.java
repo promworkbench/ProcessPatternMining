@@ -269,6 +269,7 @@ public final class ComparePatternSets implements AutoCloseable {
 				pair.b.occurrences.getObservedLanguage());
 		levelOverlap(pair, "log", "inclusion", Overlap.inclusion(pair.onTheLog()));
 		levelOverlap(pair, "log", "jaccard", Overlap.jaccard(pair.onTheLog()));
+		levelOverlap(pair, "log", "lift", Overlap.lift(pair.onTheLog()));
 	}
 
 	/** On the level of models: by a pattern similarity, at a threshold of it or (null) at none. */

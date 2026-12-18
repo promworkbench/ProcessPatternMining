@@ -199,6 +199,10 @@ public class PatternSetComparisonPanel extends JPanel {
 		panel.addTile(ID + "shared-coverage", "Shared coverage",
 				"The events of the log covered by both sets divided by the events covered by either.",
 				Overlap.jaccard(comparison));
+		panel.addTile(ID + "shared-coverage-lift", "Shared coverage compared with chance",
+				"The events covered by both sets, divided by what two sets with these coverages would share by chance:"
+						+ " 1 as many as by chance, above 1 more, below 1 fewer. NaN if a set covers no event.",
+				Overlap.lift(comparison));
 		for (PatternSetComparison directed : directions()) {
 			String x = letter(directed.getA());
 			String y = letter(directed.getB());

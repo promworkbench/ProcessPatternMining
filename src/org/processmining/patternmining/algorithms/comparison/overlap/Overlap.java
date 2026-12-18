@@ -32,4 +32,18 @@ public final class Overlap {
 	public static double gain(PatternSetComparison c) {
 		return c.getA().getLog().getEventFraction(c.getOnlyA());
 	}
+
+	/**
+	 * The shared coverage compared with chance: lift(A, B) = |E_A &cap; E_B| &middot; |E_L| / (|E_A| &middot; |E_B|),
+	 * the fraction of the events of A that B also covers divided by the coverage of B. Symmetric. 1 if the sets share
+	 * as many events as two sets with these coverages would by chance; above 1 they share more, below 1 fewer. NaN if A
+	 * or B covers no event.
+	 */
+	public static double lift(PatternSetComparison c) {
+		ActivityLog log = c.getA().getLog();
+		long shared = log.getEventCount(c.getSharedEvents());
+		long a = shared + log.getEventCount(c.getOnlyA());
+		long b = shared + log.getEventCount(c.getOnlyB());
+		return a == 0 || b == 0 ? Double.NaN : (double) shared * log.getEventCount() / ((double) a * b);
+	}
 }
