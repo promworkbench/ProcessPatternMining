@@ -158,6 +158,19 @@ public class GappedOccurrenceFinderTest {
 	}
 
 	@Test
+	public void confidenceIsTheHarmonicMeanOverTheActivities() {
+		GappedOccurrenceFinder finder = new GappedOccurrenceFinder(10);
+		ActivityLog log = log("a b", "a c", "a b");
+		// a: 2 of 3 events covered, b: 2 of 2: 2 / (3/2 + 1)
+		assertEquals(0.8, finder.find(sequence("a b"), log).getConfidence(), 1e-9);
+		// z is not in the log
+		assertEquals(0, finder.find(sequence("a z"), log).getConfidence(), 1e-9);
+		// b c never occurs, so no event of b or c is covered
+		assertEquals(0, finder.find(sequence("b c"), log).getConfidence(), 1e-9);
+		assertEquals(0, finder.find(sequence(""), log).getConfidence(), 1e-9);
+	}
+
+	@Test
 	public void theEmptyWordDoesNotLowerLanguageFit() {
 		// a, or nothing through an invisible transition: the full language is the empty word and a
 		Petrinet net = PetrinetFactory.newPetrinet("optional");

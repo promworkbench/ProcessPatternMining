@@ -214,7 +214,7 @@ public final class ComparePatternSets implements AutoCloseable {
 	}
 
 	private static final String PATTERNS_COLUMNS = "log,set,pattern,type,activities,words,coverage,duplicate_coverage,"
-			+ "support,language_fit";
+			+ "support,language_fit,confidence";
 
 	private void patterns(String log, MeasuredSet set) {
 		for (int p = 0; p < set.occurrences.getPatterns().size(); p++) {
@@ -222,7 +222,7 @@ public final class ComparePatternSets implements AutoCloseable {
 			Pattern pattern = occurrences.getPattern();
 			patternsCsv.add(log, set.name, pattern.getName(), pattern.getType(), pattern.getAlphabet().size(),
 					pattern.getLanguage().size(), occurrences.getCoverage(), set.occurrences.getDuplicateCoverage(p),
-					occurrences.getSupportFraction(), occurrences.getPrecision());
+					occurrences.getSupportFraction(), occurrences.getPrecision(), occurrences.getConfidence());
 		}
 	}
 

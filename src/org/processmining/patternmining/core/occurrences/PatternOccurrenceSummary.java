@@ -23,6 +23,8 @@ public class PatternOccurrenceSummary {
 	private final BitSet coveredEvents;
 	private final Map<List<String>, Integer> wordSupport;
 	private final BitSet variants;
+	/** Computed on the first call of {@link #getConfidence()}. */
+	private Double confidence;
 
 	/**
 	 * @param coveredEvents
@@ -102,5 +104,35 @@ public class PatternOccurrenceSummary {
 	 */
 	public double getPrecision() {
 		return wordSupport.isEmpty() ? 0 : (double) getObservedLanguage().size() / wordSupport.size();
+	}
+
+	/**
+	 * Confidence (Tax et al. 2016): for each activity a of the pattern's alphabet &Sigma;, c_a is the number of events of
+	 * a that the pattern covers divided by the number of events of a in the log; the confidence is their harmonic mean,
+	 * |&Sigma;| / &Sigma;_a (1 / c_a). 1 if the pattern covers every event of each of its activities. 0 if some c_a is 0,
+	 * which includes an activity that is not in the log, and 0 for an empty alphabet. Computed on the first call.
+	 */
+	public double getConfidence() {
+		if (confidence == null) {
+			confidence = computeConfidence();
+		}
+		return confidence;
+	}
+
+	private double computeConfidence() {
+		Set<String> alphabet = pattern.getAlphabet();
+		if (alphabet.isEmpty()) {
+			return 0;
+		}
+		long[] covered = log.getEventCountPerActivity(coveredEvents);
+		double inverses = 0;
+		for (String activity : alphabet) {
+			int id = log.getActivityId(activity);
+			if (id < 0 || covered[id] == 0) {
+				return 0;
+			}
+			inverses += (double) log.getEventCount(id) / covered[id];
+		}
+		return alphabet.size() / inverses;
 	}
 }

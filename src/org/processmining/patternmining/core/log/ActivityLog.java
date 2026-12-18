@@ -28,6 +28,8 @@ public final class ActivityLog {
 	private final List<BitSet> variantsWithActivity = new ArrayList<>();
 	private final int traceCount;
 	private final long eventCount;
+	/** For each activity, the number of its events, counting every trace of every variant. */
+	private final long[] eventsPerActivity;
 
 	/**
 	 * @param traces
@@ -52,6 +54,7 @@ public final class ActivityLog {
 		variants = new int[counts.size()][];
 		tracesPerVariant = new int[counts.size()];
 		offsets = new int[counts.size() + 1];
+		eventsPerActivity = new long[activities.size()];
 		int allTraces = 0;
 		long allEvents = 0;
 		int v = 0;
@@ -60,6 +63,7 @@ public final class ActivityLog {
 			for (int i = 0; i < variant.length; i++) {
 				variant[i] = entry.getKey().get(i);
 				variantsWithActivity.get(variant[i]).set(v);
+				eventsPerActivity[variant[i]] += entry.getValue();
 			}
 			variants[v] = variant;
 			tracesPerVariant[v] = entry.getValue();
@@ -98,6 +102,11 @@ public final class ActivityLog {
 	public int getActivityId(String activity) {
 		Integer id = activityIds.get(activity);
 		return id == null ? -1 : id;
+	}
+
+	/** The number of distinct activities in the log; 0 if it has no events. */
+	public int getActivityCount() {
+		return activities.size();
 	}
 
 	public int getVariantCount() {
@@ -151,6 +160,34 @@ public final class ActivityLog {
 			count += (long) inVariant * tracesPerVariant[variant];
 		}
 		return count;
+	}
+
+	/**
+	 * The number of events of the activity, counting every trace of every variant.
+	 *
+	 * @param activity
+	 *            the activity by its number in the log
+	 */
+	public long getEventCount(int activity) {
+		return eventsPerActivity[activity];
+	}
+
+	/**
+	 * For each activity, by its number in the log, the number of events in the set with that activity, counting every
+	 * trace of every variant. An array of length {@link #getActivityCount()}; all zeros for an empty set.
+	 *
+	 * @param events
+	 *            events by their number in the log
+	 */
+	public long[] getEventCountPerActivity(BitSet events) {
+		long[] counts = new long[activities.size()];
+		for (int variant = 0; variant < variants.length; variant++) {
+			for (int event = events.nextSetBit(offsets[variant]); event >= 0
+					&& event < offsets[variant + 1]; event = events.nextSetBit(event + 1)) {
+				counts[variants[variant][event - offsets[variant]]] += tracesPerVariant[variant];
+			}
+		}
+		return counts;
 	}
 
 	/**

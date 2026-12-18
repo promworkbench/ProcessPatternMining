@@ -410,8 +410,12 @@ public class PatternSetComparisonPanel extends JPanel {
 				return "Coverage";
 			case SUPPORT:
 				return "Support";
-			default:
+			case LANGUAGE_FIT:
 				return "Language seen in the log";
+			case CONFIDENCE:
+				return "Confidence";
+			default:
+				return criterion.name();
 		}
 	}
 
