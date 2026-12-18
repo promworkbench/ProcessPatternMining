@@ -136,7 +136,7 @@ public class PatternBrowserPanel extends JPanel {
 
 		private static final long serialVersionUID = 1L;
 		private static final String[] COLUMNS = { "Name", "Type", "#Activities", "Activities", "Support", "Coverage",
-				"Duplicate coverage", "Language seen in the log" };
+				"Duplicate coverage", "Language seen in the log", "Confidence" };
 
 		private final PatternSet set;
 		private final List<List<String>> alphabets = new ArrayList<>();
@@ -209,6 +209,8 @@ public class PatternBrowserPanel extends JPanel {
 					return duplicateCoverage[row];
 				case 7 :
 					return occurrences.get(row).getPrecision();
+				case 8 :
+					return occurrences.get(row).getConfidence();
 				default :
 					return curves.get(column - COLUMNS.length).getPosition(row);
 			}

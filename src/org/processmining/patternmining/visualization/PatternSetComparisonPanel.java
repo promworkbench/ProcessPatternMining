@@ -35,6 +35,7 @@ import org.processmining.patternmining.algorithms.comparison.PatternSetCompariso
 import org.processmining.patternmining.algorithms.comparison.matching.SimilarityBasedMatchingResult;
 import org.processmining.patternmining.algorithms.comparison.overlap.Overlap;
 import org.processmining.patternmining.algorithms.comparison.preference.Preference;
+import org.processmining.patternmining.algorithms.comparison.redundancy.WithinSetSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.PatternSimilarityType;
 import org.processmining.patternmining.algorithms.comparison.similarity.SetSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.patternset.CollectiveSimilarity;
@@ -84,6 +85,8 @@ public class PatternSetComparisonPanel extends JPanel {
 	private final Map<PatternSetOccurrenceSummary, Set<List<String>>> languages = new IdentityHashMap<>();
 	private final Map<PatternSetOccurrenceSummary, Set<List<String>>> observedLanguages = new IdentityHashMap<>();
 	private final Map<PatternSimilarityType, Double> collective = new EnumMap<>(PatternSimilarityType.class);
+	/** By similarity: the similarity of every pair of patterns within A, then within B, computed on first use. */
+	private final Map<PatternSimilarityType, double[][][]> withinSets = new EnumMap<>(PatternSimilarityType.class);
 	/** The rows of the preference table that only depend on the sets. */
 	private final List<Object[]> fixedPreferences = new ArrayList<>();
 
@@ -115,6 +118,7 @@ public class PatternSetComparisonPanel extends JPanel {
 		languages.clear();
 		observedLanguages.clear();
 		collective.clear();
+		withinSets.clear();
 		for (PatternSetOccurrenceSummary set : Arrays.asList(comparisons.getA(), comparisons.getB())) {
 			languages.put(set, new LanguageDescriptor().describe(set.getPatternSet()).getCounts().keySet());
 			observedLanguages.put(set, set.getObservedLanguage());
@@ -203,6 +207,21 @@ public class PatternSetComparisonPanel extends JPanel {
 				"The events covered by both sets, divided by what two sets with these coverages would share by chance:"
 						+ " 1 as many as by chance, above 1 more, below 1 fewer. NaN if a set covers no event.",
 				Overlap.lift(comparison));
+		double[][][] within = withinSets.computeIfAbsent(type(), type -> new double[][][] {
+				type.create(sets).pairwise(a.getPatternSet().getPatterns()),
+				type.create(sets).pairwise(b.getPatternSet().getPatterns()) });
+		for (int s = 0; s < 2; s++) {
+			String x = s == 0 ? "A" : "B";
+			panel.addTile(ID + "redundancy." + x, "Redundancy of " + x,
+					"The fraction of the patterns of " + x + " whose best match among the other patterns of " + x
+							+ " is at least as alike as the threshold. 0 if " + x + " has fewer than two patterns.",
+					WithinSetSimilarity.redundancy(within[s], threshold()));
+			panel.addTile(ID + "best-match-within." + x, "Best-match similarity within " + x,
+					"Each pattern of " + x + " with the similarity of its best match among the other patterns of " + x
+							+ ", averaged: 1 if every pattern has an equal one in " + x + ", 0 if " + x
+							+ " has fewer than two patterns.",
+					WithinSetSimilarity.mean(within[s]));
+		}
 		for (PatternSetComparison directed : directions()) {
 			String x = letter(directed.getA());
 			String y = letter(directed.getB());
