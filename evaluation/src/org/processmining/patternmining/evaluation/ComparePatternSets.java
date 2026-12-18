@@ -25,6 +25,7 @@ import org.processmining.patternmining.algorithms.comparison.similarity.patterns
 import org.processmining.patternmining.algorithms.comparison.similarity.set.Jaccard;
 import org.processmining.patternmining.algorithms.description.PatternOrdering;
 import org.processmining.patternmining.algorithms.description.descriptors.set.LanguageDescriptor;
+import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.ActivityCoverageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageCurveDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.PrecisionDescriptor;
@@ -62,6 +63,7 @@ public final class ComparePatternSets implements AutoCloseable {
 	private static final LanguageDescriptor LANGUAGE = new LanguageDescriptor();
 	private static final PrecisionDescriptor PRECISION = new PrecisionDescriptor();
 	private static final SupportDescriptor SUPPORT = new SupportDescriptor();
+	private static final ActivityCoverageDescriptor ACTIVITY_COVERAGE = new ActivityCoverageDescriptor();
 	private static final Jaccard JACCARD = new Jaccard();
 
 	private final OccurrenceFinder finder;
@@ -207,6 +209,8 @@ public final class ComparePatternSets implements AutoCloseable {
 		profileCsv.add(log, set.name, "language_fit", null, set.languageFit);
 		profileCsv.add(log, set.name, "language_size", null, set.language.size());
 		profileCsv.add(log, set.name, "support", null, SUPPORT.describe(set.occurrences).getValue());
+		profileCsv.add(log, set.name, "activity_coverage", null,
+				ACTIVITY_COVERAGE.describe(set.occurrences).getValue());
 	}
 
 	private static final String CURVE_COLUMNS = "log,set,i,pattern,coverage";
