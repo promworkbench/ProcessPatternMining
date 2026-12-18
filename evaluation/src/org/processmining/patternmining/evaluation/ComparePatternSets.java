@@ -230,7 +230,7 @@ public final class ComparePatternSets implements AutoCloseable {
 			SimilarityBasedMatchingResult forward = pair.comparisons.get(type).getBest();
 			SimilarityBasedMatchingResult backward = pair.comparisons.get(type).getBestBack();
 			modelOverlap(pair, type, "best_match", null, MatchedSimilarity.mean(forward));
-			modelOverlap(pair, type, "set_similarity", null, MatchedSimilarity.similarity(forward, backward));
+			modelOverlap(pair, type, "set_similarity", null, MatchedSimilarity.average(forward, backward));
 			for (double threshold : thresholds) {
 				modelOverlap(pair, type, "inclusion", threshold, forward.atLeast(threshold).getMatchedFraction());
 			}

@@ -176,9 +176,9 @@ public class PatternSetComparisonPanel extends JPanel {
 		PatternSetOccurrenceSummary a = comparisons.getA();
 		PatternSetOccurrenceSummary b = comparisons.getB();
 		panel.addTile(ID + "set-similarity", "Set similarity",
-				"Each pattern of both sets with the similarity of its best match in the other set, averaged over all"
-						+ " patterns: 1 if every pattern has an equal one in the other set.",
-				MatchedSimilarity.similarity(comparison.getBest(), comparison.getBestBack()));
+				"The best-match similarity of A in B and of B in A, averaged: 1 if every pattern has an equal one in"
+						+ " the other set.",
+				MatchedSimilarity.average(comparison.getBest(), comparison.getBestBack()));
 		if (type() != PatternSimilarityType.LANGUAGE) {
 			panel.addTile(ID + "collective-similarity", "Collective similarity",
 					"The similarity of the two sets as if each were one pattern, with the activities and the language"

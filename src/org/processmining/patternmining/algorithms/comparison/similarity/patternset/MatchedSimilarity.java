@@ -10,10 +10,14 @@ import org.processmining.patternmining.algorithms.comparison.matching.Similarity
 import org.processmining.patternmining.core.patterns.PatternSet;
 
 /**
- * Matches the patterns of the two sets, in both directions, and returns the summed similarity of every pattern and its
- * match divided by the number of patterns: 1 if every pattern has an equal one. Patterns that stay unmatched lower the
- * similarity. With a one-to-one matching, this is twice the summed similarity of the pairs divided by the number of
- * patterns.
+ * Matches the patterns of the two sets, in both directions, and returns the best-match similarity of A in B and of B in
+ * A, averaged: 1 if every pattern has an equal one in the other set. Patterns that stay unmatched lower the similarity.
+ * Both directions weigh the same, whatever the sizes of the sets.
+ * <p>
+ * This is the set similarity of the framework, sim(A, B) = &frac12; (bm(A, B) + bm(B, A)), computed by
+ * {@link #average}. The static {@link #similarity(SimilarityBasedMatchingResult, SimilarityBasedMatchingResult)}
+ * weighs each direction by its size instead; it compares the words of two languages ({@code LanguageSimilarity}) and is
+ * a different measure.
  */
 public class MatchedSimilarity implements PatternSetSimilarity {
 
@@ -31,12 +35,30 @@ public class MatchedSimilarity implements PatternSetSimilarity {
 			return a.size() == b.size() ? 1 : 0;
 		}
 		double[][] similarities = similarity.pairwise(a.getPatterns(), b.getPatterns());
-		return similarity(matching.match(similarities), matching.match(MatrixUtils.transpose(similarities)));
+		return average(matching.match(similarities), matching.match(MatrixUtils.transpose(similarities)));
 	}
 
 	/**
-	 * The same for any matrix, such as the words of two languages, from its match in both directions: the summed
-	 * similarity of the pairs of both divided by the number of rows and columns. 1 if both are empty, 0 if one is.
+	 * The set similarity of the framework: the {@link #mean mean} similarity of the rows with their match and that of
+	 * the columns with theirs, averaged, so that both directions weigh the same. Symmetric. 1 if every row and every
+	 * column has an equal match; 1 if both are empty, 0 if exactly one is.
+	 *
+	 * @param forward  the match of the rows with the columns
+	 * @param backward the match of the columns with the rows, on the transposed matrix
+	 */
+	public static double average(SimilarityBasedMatchingResult forward, SimilarityBasedMatchingResult backward) {
+		int rows = forward.size();
+		int columns = backward.size();
+		if (rows == 0 || columns == 0) {
+			return rows == columns ? 1 : 0;
+		}
+		return (mean(forward) + mean(backward)) / 2;
+	}
+
+	/**
+	 * For any matrix, such as the words of two languages, from its match in both directions: the summed similarity of
+	 * the pairs of both divided by the number of rows and columns, so that each direction weighs by its size. 1 if both
+	 * are empty, 0 if one is. Not the set similarity of the framework, which is {@link #average}.
 	 * <p>
 	 * The approximate version of {@link Dice Dice}:
 	 * for two sets, with a similarity of 1 for equal elements and 0 for different ones, it is Dice.
