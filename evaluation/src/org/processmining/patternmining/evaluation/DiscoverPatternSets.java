@@ -2,6 +2,9 @@ package org.processmining.patternmining.evaluation;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -10,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -40,10 +44,8 @@ import org.processmining.models.semantics.petrinet.Marking;
 import org.processmining.patternmining.plugins.conversion.BehavioralPatternSetToPatternSetPlugin;
 import org.processmining.patternmining.plugins.conversion.LocalProcessModelRankingToPatternSetPlugin;
 import org.processmining.patternmining.plugins.conversion.PlaceBasedLPMsToPatternSetPlugin;
-import org.processmining.placebasedlpmdiscovery.model.logs.XLogWrapper;
-import org.processmining.placebasedlpmdiscovery.prom.placediscovery.PlaceDiscoveryAlgorithmId;
-import org.processmining.placebasedlpmdiscovery.prom.plugins.mining.LPMDiscoveryPlugin;
-import org.processmining.placebasedlpmdiscovery.prom.plugins.mining.PlaceBasedLPMDiscoveryPluginParameters;
+import org.processmining.placebasedlpmdiscovery.lpmdiscovery.LPMDiscovery;
+import org.processmining.placebasedlpmdiscovery.prom.PlacesProvider;
 import org.processmining.plugins.InductiveMiner.mining.MiningParameters;
 import org.processmining.plugins.InductiveMiner.mining.MiningParametersIMi;
 import org.processmining.plugins.InductiveMiner.plugins.IMPetriNet;
@@ -55,7 +57,8 @@ import org.processmining.plugins.pnml.base.Pnml.PnmlType;
  * Writes {@code <out>/<log>/<miner>.zip} with one accepting Petri net per model, which is a pattern set that the
  * PatternMining plugin and its comparison command read, and {@code <out>/discovery.csv} with the number of models and
  * the time of every run. A log is named by its path from the directory it was found in, so {@code <out>} mirrors the
- * directories of the logs; logs with the same name stop the discovery before it starts.
+ * directories of the logs; logs with the same name stop the discovery before it starts. Every run has a JVM of its own,
+ * which {@code -timeout} stops after that many seconds.
  */
 public class DiscoverPatternSets {
 
@@ -68,9 +71,9 @@ public class DiscoverPatternSets {
 		MINERS.put("tax", DiscoverPatternSets::tax);
 		MINERS.put("supported_words", DiscoverPatternSets::supportedWords);
 		MINERS.put("cobpam", DiscoverPatternSets::cobpam);
-		MINERS.put("place_based", (context, log) -> placeBased(context, log, PlaceDiscoveryAlgorithmId.ESTMiner));
-		MINERS.put("place_based_im", (context, log) -> placeBased(context, log, PlaceDiscoveryAlgorithmId.InductiveMiner));
-		MINERS.put("place_based_hm", (context, log) -> placeBased(context, log, PlaceDiscoveryAlgorithmId.HeuristicMiner));
+		MINERS.put("place_based", (context, log) -> placeBased(log));
+		MINERS.put("place_based_im", (context, log) -> placeBased(log));
+		MINERS.put("place_based_hm", (context, log) -> placeBased(log));
 	}
 
 	/** LocalProcessModelDiscovery: the process tree based search of Tax et al. */
@@ -125,12 +128,8 @@ public class DiscoverPatternSets {
 	 * LocalProcessModelDiscoveryByCombiningPlaces, with the places of the eST-Miner (its default), the Inductive Miner
 	 * or the Heuristics Miner.
 	 */
-	private static List<AcceptingPetriNet> placeBased(PluginContext context, XLog log, PlaceDiscoveryAlgorithmId places) {
-		PlaceBasedLPMDiscoveryPluginParameters parameters = new PlaceBasedLPMDiscoveryPluginParameters(
-				new XLogWrapper(log));
-		parameters.setPlaceDiscoveryAlgorithmId(places);
-		parameters.setDefaultPlaceDiscoveryParameters();
-		return PlaceBasedLPMsToPatternSetPlugin.nets(LPMDiscoveryPlugin.mineLPMs(context, log, parameters));
+	private static List<AcceptingPetriNet> placeBased(XLog log) {
+		return PlaceBasedLPMsToPatternSetPlugin.nets(LPMDiscovery.placeBased(PlacesProvider.fromLog(log), 50).from(log));
 	}
 
 	/** A plugin context without ProM around it; the miners ask it for progress, a result to label and the like. */
@@ -162,9 +161,79 @@ public class DiscoverPatternSets {
 		}
 	}
 
+	/**
+	 * One run, in a JVM of its own that {@link #main} starts: discovers with the miner on the log, writes the zip if it
+	 * found patterns, and writes the number of patterns, or the error, to the result file.
+	 */
+	private static void run(File file, String miner, File zip, File result) throws IOException {
+		String outcome;
+		try {
+			// each miner gets its own copy of the log, some change it
+			XLog log = new XUniversalParser().parse(file).iterator().next();
+			// the miners print a line per step (Murata one per reduction), which costs time on a console
+			PrintStream console = System.out;
+			System.setOut(new PrintStream(new OutputStream() {
+				public void write(int b) {
+				}
+
+				public void write(byte[] b, int off, int len) {
+				}
+			}));
+			List<AcceptingPetriNet> nets;
+			try {
+				nets = MINERS.get(miner).discover(context(), log);
+			} finally {
+				System.setOut(console);
+			}
+			if (!nets.isEmpty()) {
+				write(nets, zip);
+			}
+			outcome = nets.size() + "\n";
+		} catch (Throwable e) {
+			e.printStackTrace();
+			outcome = "\n" + e;
+		}
+		Files.write(result.toPath(), outcome.getBytes(StandardCharsets.UTF_8));
+		// some miners leave threads behind
+		System.exit(0);
+	}
+
+	/**
+	 * Starts the run of a miner on a log in a new JVM, with the memory and class path of this one, and waits for it at
+	 * most {@code timeout} seconds (0: without a limit), after which it stops it.
+	 *
+	 * @return the number of patterns and the error, one of them empty
+	 */
+	private static String[] start(File file, String miner, File zip, long timeout) throws Exception {
+		File result = File.createTempFile("discovery", ".txt");
+		try {
+			List<String> command = new ArrayList<>();
+			command.add(new File(System.getProperty("java.home"), "bin/java").getPath());
+			command.addAll(ManagementFactory.getRuntimeMXBean().getInputArguments());
+			command.addAll(Arrays.asList("-cp", System.getProperty("java.class.path"),
+					DiscoverPatternSets.class.getName(), "-run", file.getPath(), miner, zip.getPath(), result.getPath()));
+			Process process = new ProcessBuilder(command).inheritIO().start();
+			if (timeout > 0 && !process.waitFor(timeout, TimeUnit.SECONDS)) {
+				process.destroyForcibly().waitFor();
+				// a zip that was being written when it stopped
+				zip.delete();
+				return new String[] { "", "timeout after " + timeout + " s" };
+			}
+			int exit = process.waitFor();
+			String[] outcome = new String(Files.readAllBytes(result.toPath()), StandardCharsets.UTF_8).split("\n", 2);
+			return outcome.length == 2 ? outcome : new String[] { "", "stopped with exit code " + exit };
+		} finally {
+			result.delete();
+		}
+	}
+
 	public static void main(String[] args) throws Exception {
+		if (args.length == 5 && args[0].equals("-run")) {
+			run(new File(args[1]), args[2], new File(args[3]), new File(args[4]));
+		}
 		File out = new File("discovery");
 		List<String> miners = new ArrayList<>(MINERS.keySet());
+		long timeout = 0;
 		// the logs, each once, by their names, which are also the directories of their pattern sets
 		Map<File, String> logs = new LinkedHashMap<>();
 		for (int i = 0; i < args.length; i++) {
@@ -172,13 +241,15 @@ public class DiscoverPatternSets {
 				out = new File(args[++i]);
 			} else if (args[i].equals("-miners") && i + 1 < args.length) {
 				miners = Arrays.asList(args[++i].split(","));
+			} else if (args[i].equals("-timeout") && i + 1 < args.length) {
+				timeout = Long.parseLong(args[++i]);
 			} else {
 				Evaluation.logs(args[i]).forEach(logs::putIfAbsent);
 			}
 		}
-		if (logs.isEmpty() || !MINERS.keySet().containsAll(miners)) {
+		if (logs.isEmpty() || !MINERS.keySet().containsAll(miners) || timeout < 0) {
 			System.err.println("Usage: [-out <directory>] [-miners <" + String.join(",", MINERS.keySet())
-					+ ">] <log.xes or directory of logs>...");
+					+ ">] [-timeout <seconds per run>] <log.xes or directory of logs>...");
 			System.exit(1);
 		}
 		// two logs with one name would write their pattern sets to the same directory
@@ -195,23 +266,13 @@ public class DiscoverPatternSets {
 				for (String miner : miners) {
 					System.out.println("== " + name + ": " + miner);
 					long start = System.currentTimeMillis();
-					String patterns = "";
-					String error = "";
-					try {
-						// each miner gets its own copy of the log, some change it
-						XLog log = new XUniversalParser().parse(file).iterator().next();
-						List<AcceptingPetriNet> nets = MINERS.get(miner).discover(context(), log);
-						patterns = "" + nets.size();
-						File zip = new File(new File(out, name), miner + ".zip");
-						zip.getParentFile().mkdirs();
-						zip.delete();
-						if (!nets.isEmpty()) {
-							write(nets, zip);
-						}
-					} catch (Throwable e) {
-						e.printStackTrace();
-						error = e.toString();
-					}
+					File zip = new File(new File(out, name), miner + ".zip");
+					zip.getParentFile().mkdirs();
+					zip.delete();
+					// in a JVM of its own, which a timeout can stop and which starts with all of its memory free
+					String[] outcome = start(file, miner, zip, timeout);
+					String patterns = outcome[0];
+					String error = outcome[1];
 					String seconds = String.format(Locale.ROOT, "%.1f", (System.currentTimeMillis() - start) / 1000.0);
 					System.out.println("== " + name + ": " + miner + ": "
 							+ (error.isEmpty() ? patterns + " patterns" : error) + ", " + seconds + " s");
@@ -220,8 +281,6 @@ public class DiscoverPatternSets {
 				}
 			}
 		}
-		// some miners leave threads behind
-		System.exit(0);
 	}
 
 	/** The table with one row per run, opened to add rows after those of earlier calls; stops if it has other columns. */
