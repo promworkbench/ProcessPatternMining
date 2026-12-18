@@ -275,6 +275,8 @@ public class PatternSetComparisonPanel extends JPanel {
 	/** A table of each pattern with its best match, next to drawings of the selected pattern and its match. */
 	private JComponent matching() {
 		List<Pattern[]> pairs = new ArrayList<>();
+		// per row: above the drawing of the pattern and of its match, which set each comes from
+		List<String[]> titles = new ArrayList<>();
 		DefaultTableModel model = table("Set", "Pattern", "Best match", "Similarity", "Mutual");
 		for (PatternSetComparison directed : directions()) {
 			List<Pattern> rows = directed.getA().getPatternSet().getPatterns();
@@ -285,6 +287,9 @@ public class PatternSetComparisonPanel extends JPanel {
 			for (int i = 0; i < rows.size(); i++) {
 				Pattern match = matches[i] < 0 ? null : columns.get(matches[i]);
 				pairs.add(new Pattern[] { rows.get(i), match });
+				titles.add(new String[] { "Pattern of " + from(directed.getA()) + ": " + rows.get(i).getName(),
+						match == null ? "No match in " + from(directed.getB())
+								: "Best match in " + from(directed.getB()) + ": " + match.getName() });
 				model.addRow(new Object[] { letter(directed.getA()), rows.get(i).getName(),
 						match == null ? null : match.getName(), match == null ? null : best.getSimilarity(i),
 						mutual[i] >= 0 });
@@ -299,10 +304,11 @@ public class PatternSetComparisonPanel extends JPanel {
 		table.getSelectionModel().addListSelectionListener(event -> {
 			int row = table.getSelectedRow();
 			if (!event.getValueIsAdjusting() && row >= 0) {
-				Pattern[] pair = pairs.get(table.convertRowIndexToModel(row));
-				patternName.setText(pair[0].getName());
+				int chosen = table.convertRowIndexToModel(row);
+				Pattern[] pair = pairs.get(chosen);
+				patternName.setText(titles.get(chosen)[0]);
 				pattern.changeDot(PatternRenderers.render(pair[0]), true);
-				matchName.setText(pair[1] == null ? "No match" : "Best match: " + pair[1].getName());
+				matchName.setText(titles.get(chosen)[1]);
 				match.changeDot(pair[1] == null ? new Dot() : PatternRenderers.render(pair[1]), true);
 			}
 		});
@@ -315,6 +321,11 @@ public class PatternSetComparisonPanel extends JPanel {
 			table.setRowSelectionInterval(0, 0);
 		}
 		return split;
+	}
+
+	/** The set with its letter and its name, such as "set A (Frequent patterns)". */
+	private String from(PatternSetOccurrenceSummary set) {
+		return "set " + letter(set) + " (" + set.getPatternSet().getName() + ")";
 	}
 
 	private static JPanel titled(JLabel title, Component content) {
