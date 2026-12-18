@@ -24,6 +24,7 @@ import org.processmining.patternmining.algorithms.comparison.similarity.PatternS
 import org.processmining.patternmining.algorithms.comparison.similarity.patternset.MatchedSimilarity;
 import org.processmining.patternmining.algorithms.comparison.similarity.set.Jaccard;
 import org.processmining.patternmining.algorithms.description.PatternOrdering;
+import org.processmining.patternmining.algorithms.description.descriptors.set.AveragePatternSizeDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.set.LanguageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.ActivityCoverageDescriptor;
 import org.processmining.patternmining.algorithms.description.descriptors.setwithoccurrence.CoverageCurveDescriptor;
@@ -45,7 +46,8 @@ import org.processmining.patternmining.utils.SetRelationUtils;
  * Compares pattern sets on event logs: every set of a log with every other set of that log. Writes the results as
  * tables, one row per value, that are easy to filter and pivot later:
  * <ul>
- * <li>{@code profile.csv}: each set on its log: size, coverage by at least k patterns, language fit</li>
+ * <li>{@code profile.csv}: each set on its log: size, coverage by at least k patterns, language fit, support,
+ * activity coverage, average pattern size</li>
  * <li>{@code coverage_curve.csv}: the coverage of the first i patterns of each set, in greedy order by added coverage</li>
  * <li>{@code patterns.csv}: each pattern of each set</li>
  * <li>{@code redundancy.csv}: each set by each pattern similarity: how alike its patterns are to each other</li>
@@ -64,6 +66,7 @@ public final class ComparePatternSets implements AutoCloseable {
 	private static final PrecisionDescriptor PRECISION = new PrecisionDescriptor();
 	private static final SupportDescriptor SUPPORT = new SupportDescriptor();
 	private static final ActivityCoverageDescriptor ACTIVITY_COVERAGE = new ActivityCoverageDescriptor();
+	private static final AveragePatternSizeDescriptor AVERAGE_PATTERN_SIZE = new AveragePatternSizeDescriptor();
 	private static final Jaccard JACCARD = new Jaccard();
 
 	private final OccurrenceFinder finder;
@@ -211,6 +214,8 @@ public final class ComparePatternSets implements AutoCloseable {
 		profileCsv.add(log, set.name, "support", null, SUPPORT.describe(set.occurrences).getValue());
 		profileCsv.add(log, set.name, "activity_coverage", null,
 				ACTIVITY_COVERAGE.describe(set.occurrences).getValue());
+		profileCsv.add(log, set.name, "average_pattern_size", null,
+				AVERAGE_PATTERN_SIZE.describe(set.occurrences.getPatternSet()).getValue());
 	}
 
 	private static final String CURVE_COLUMNS = "log,set,i,pattern,coverage";
