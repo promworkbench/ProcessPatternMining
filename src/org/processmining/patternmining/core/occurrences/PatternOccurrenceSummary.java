@@ -96,7 +96,10 @@ public class PatternOccurrenceSummary {
 		return observed;
 	}
 
-	/** The fraction of the words of the pattern's language that occur in the log. */
+	/**
+	 * Language fit: the fraction of the words of the pattern's bounded language ({@link Pattern#getLanguage()}) that
+	 * occur in the log; 0 if the bounded language is empty, for which the framework leaves it undefined.
+	 */
 	public double getPrecision() {
 		return wordSupport.isEmpty() ? 0 : (double) getObservedLanguage().size() / wordSupport.size();
 	}

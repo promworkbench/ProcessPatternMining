@@ -162,6 +162,12 @@ public final class ComparePatternSets implements AutoCloseable {
 			for (String warning : reader.getWarnings()) {
 				System.out.println("  " + warning);
 			}
+			// their language fit is 0 here, but the framework leaves it undefined
+			long withoutWords = set.getPatterns().stream().filter(pattern -> pattern.getLanguage().isEmpty()).count();
+			if (withoutWords > 0) {
+				System.out.println("  warning: " + withoutWords + " patterns of " + set.getName()
+						+ " have an empty bounded language; their language fit is 0");
+			}
 			MeasuredSet measured = new MeasuredSet(finder.find(set, log));
 			System.out.println("  " + set + ", " + (System.currentTimeMillis() - start) + " ms");
 			return measured;

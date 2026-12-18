@@ -158,6 +158,31 @@ public class GappedOccurrenceFinderTest {
 	}
 
 	@Test
+	public void theEmptyWordDoesNotLowerLanguageFit() {
+		// a, or nothing through an invisible transition: the full language is the empty word and a
+		Petrinet net = PetrinetFactory.newPetrinet("optional");
+		Place start = net.addPlace("start");
+		Place end = net.addPlace("end");
+		Transition a = net.addTransition("a");
+		Transition skip = net.addTransition("tau");
+		skip.setInvisible(true);
+		net.addArc(start, a);
+		net.addArc(a, end);
+		net.addArc(start, skip);
+		net.addArc(skip, end);
+		Marking initial = new Marking();
+		initial.add(start);
+		Marking last = new Marking();
+		last.add(end);
+		Pattern pattern = new PetriNetPattern("net",
+				AcceptingPetriNetFactory.createAcceptingPetriNet(net, initial, Collections.singleton(last)));
+
+		PatternOccurrenceSummary occurrences = new GappedOccurrenceFinder(10).find(pattern, log("a"));
+		assertEquals(Collections.singleton(word("a")), pattern.getLanguage());
+		assertEquals(1.0, occurrences.getPrecision(), 1e-9);
+	}
+
+	@Test
 	public void occurrencesOfOneVariantCanBeListed() {
 		ActivityLog log = log("x y", "a a b");
 		Set<PatternOccurrence> expected = new HashSet<>(
